@@ -14,7 +14,8 @@
     "dev.bat",
     "package-lock.json",
     "test.bat",
-    "tsconfig.json"
+    "tsconfig.json",
+    "vitest.config.ts"
   ],
   "cards": [
     {
