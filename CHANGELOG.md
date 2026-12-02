@@ -2,6 +2,10 @@
 
 All notable changes to this project are documented here.
 
+## [Unreleased]
+
+- **More tests for the version lookup, and a floor for the coverage:** the version read from `package.json` is checked for the working directory, the folder above the entry file, a file that is missing, empty, damaged or without a text version, and for being read once. The coverage job now fails under 92 % of lines, below the 93.48 % measured on main.
+
 ## [0.3.0] - The test clients trust the self-signed certificate of the test servers
 
 - **The test clients trust the self-signed certificate of the servers the tests start (node-opcua 2.187.32):** the newer client refuses a server certificate it does not know yet (`BadCertificateUntrusted`), so the tests load `tests/setup-client-trust.ts`, which tells the default store of the test clients to accept an unknown certificate. Only the tests change: the store of the server and its `OPCUA_AUTO_ACCEPT` switch are untouched.
