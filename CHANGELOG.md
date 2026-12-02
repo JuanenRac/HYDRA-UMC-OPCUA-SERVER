@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## [Unreleased]
+## [0.3.0] - The test clients trust the self-signed certificate of the test servers
 
 - **The test clients trust the self-signed certificate of the servers the tests start (node-opcua 2.187.32):** the newer client refuses a server certificate it does not know yet (`BadCertificateUntrusted`), so the tests load `tests/setup-client-trust.ts`, which tells the default store of the test clients to accept an unknown certificate. Only the tests change: the store of the server and its `OPCUA_AUTO_ACCEPT` switch are untouched.
 - **A refused StartJob or AbortJob leaves a trace, and a wrong password locks only its own name:** a call from a session that is not the administrator's (a viewer, an anonymous session, a certificate) is now written to the audit trail with who it came from (`user:<name>`, `certificate` or `anonymous`) and the phase `not_admin`; if the trail cannot be reached the answer is the same. Failed logins are counted per user name as well, and `OPCUA_LOGIN_MAX_FAILURES_GLOBAL` (default: the same number as `OPCUA_LOGIN_MAX_FAILURES`, so nothing changes until it is set higher) sets the limit for all names together, so a client with a wrong password can lock out its own name without keeping the administrator out. Tests cover both.
