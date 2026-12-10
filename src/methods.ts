@@ -219,12 +219,9 @@ export class JobMethods {
     if (!admin) return this.refuseNotAdmin("AbortJob", caller, args.jobId);
     const jobId = args.jobId;
     if (typeof jobId !== "string" || !JOB_ID.test(jobId)) return refuse("bad_arguments", "jobId must be letters, digits, '.', '_' or '-' (up to 64)");
-    if (!(await this.audit("AbortJob", caller, jobId, "order"))) return refuse("audit_unavailable", "the call could not be recorded in the audit trail, so it was not made");
-    const denied = await this.gate("abortJob", caller, jobId);
-    if (denied) {
-      await this.audit("AbortJob", caller, jobId, denied.code);
-      return denied;
-    }
+    // Aborting is never conditional: neither the global stop, the capability gate nor an audit trail that is down may keep a job in the queue
+    // (an operator empties it precisely while the stop is engaged). The call is still recorded when the trail answers.
+    await this.audit("AbortJob", caller, jobId, "order");
     let result: MethodResult;
     try {
       const { status } = await this.send(this.config.jobs, "/jobs/cancel", { id: jobId });

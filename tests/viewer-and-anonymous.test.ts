@@ -63,7 +63,7 @@ describe("a viewer account next to the administrator, anonymous still allowed", 
       OPCUA_ADMIN_PASSWORD: "admin-test-only-credential",
       OPCUA_VIEWER_USERNAME: "scada-viewer",
       OPCUA_VIEWER_PASSWORD: "viewer-test-only-credential",
-      OPCUA_ALLOW_ANONYMOUS: undefined,
+      OPCUA_ALLOW_ANONYMOUS: "1",
     });
     try {
       server = (await buildAddressSpaceServer(0)).server;
@@ -92,13 +92,13 @@ describe("a viewer account next to the administrator, anonymous still allowed", 
     await expect(withSession(endpoint, { ...viewer, password: "not-the-password" } as UserIdentityInfo, read)).rejects.toBeTruthy();
   });
 
-  it("anonymous can still read, as before", async () => {
+  it("anonymous can read when it was switched on", async () => {
     const value = await withSession(endpoint, anonymous, async (session) => (await read(session)).value.value);
     expect(typeof value).toBe("boolean");
   });
 });
 
-describe("OPCUA_ALLOW_ANONYMOUS=0", () => {
+describe("by default, with OPCUA_ALLOW_ANONYMOUS unset", () => {
   let server: OPCUAServer;
   let endpoint: string;
   beforeAll(async () => {
@@ -107,7 +107,7 @@ describe("OPCUA_ALLOW_ANONYMOUS=0", () => {
       OPCUA_ADMIN_PASSWORD: "admin-test-only-credential",
       OPCUA_VIEWER_USERNAME: "scada-viewer",
       OPCUA_VIEWER_PASSWORD: "viewer-test-only-credential",
-      OPCUA_ALLOW_ANONYMOUS: "0",
+      OPCUA_ALLOW_ANONYMOUS: undefined,
     });
     try {
       server = (await buildAddressSpaceServer(0)).server;

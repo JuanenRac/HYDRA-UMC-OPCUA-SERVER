@@ -155,11 +155,9 @@ describe("StartJob", () => {
       [() => Promise.reject(new Error("timeout")), "estop_unreadable"],
     ];
     for (const [estop, code] of cases) {
-      for (const run of [(m: JobMethods) => m.startJob(true, "a", { jobId: "j" }), (m: JobMethods) => m.abortJob(true, "a", { jobId: "j" })]) {
-        const { calls, methods } = stand({ estop });
-        expect(await run(methods), code).toMatchObject({ accepted: false, code });
-        expect(calls.some((c) => new URL(c.url).host === "gate.test" || new URL(c.url).host === "jobs.test")).toBe(false);
-      }
+      const { calls, methods } = stand({ estop });
+      expect(await methods.startJob(true, "a", { jobId: "j" }), code).toMatchObject({ accepted: false, code });
+      expect(calls.some((c) => new URL(c.url).host === "gate.test" || new URL(c.url).host === "jobs.test")).toBe(false);
     }
   });
 
@@ -180,12 +178,21 @@ describe("StartJob", () => {
 });
 
 describe("AbortJob", () => {
-  it("withdraws a job that waits in the queue, after the same steps", async () => {
+  it("withdraws a job that waits in the queue and records it, asking neither the stop nor the gate", async () => {
     const { calls, methods } = stand({ jobs: () => new Response("{}", { status: 200 }) });
     expect(await methods.abortJob(true, "a", { jobId: "j9" })).toMatchObject({ accepted: true });
-    expect(calls.map((c) => new URL(c.url).pathname)).toEqual(["/ingest", "/gate/evaluate", "/jobs/cancel", "/ingest"]);
-    expect(calls[1].body.capability).toBe("abortJob");
-    expect(calls[2].body).toEqual({ id: "j9" });
+    expect(calls.map((c) => new URL(c.url).pathname)).toEqual(["/ingest", "/jobs/cancel", "/ingest"]);
+    expect(calls[1].body).toEqual({ id: "j9" });
+  });
+
+  it("goes through with the global stop engaged, the gate refusing and the audit trail down", async () => {
+    const { calls, methods } = stand({
+      estop: () => new Response(JSON.stringify({ engaged: true }), { status: 200 }),
+      gate: () => Promise.reject(new Error("down")),
+      jobs: () => new Response("{}", { status: 200 }),
+    });
+    expect(await methods.abortJob(true, "a", { jobId: "j9" })).toMatchObject({ accepted: true });
+    expect(calls.some((c) => c.url.includes("/jobs/cancel"))).toBe(true);
   });
 
   it("does not claim to stop a job that is on a robot", async () => {
@@ -195,11 +202,10 @@ describe("AbortJob", () => {
     expect((await stand({ jobs: () => new Response("{}", { status: 404 }) }).methods.abortJob(true, "a", { jobId: "j9" })).message).toContain("does not know");
   });
 
-  it("is for the administrator and for a valid id, and is not made when the gate denies", async () => {
-    const { calls, methods } = stand({ gate: () => new Response(JSON.stringify({ allowed: false, reason: "no" }), { status: 200 }) });
+  it("is for the administrator and for a valid id", async () => {
+    const { calls, methods } = stand();
     expect((await methods.abortJob(false, "a", { jobId: "j" })).code).toBe("not_admin");
     expect((await methods.abortJob(true, "a", { jobId: "j k" })).code).toBe("bad_arguments");
-    expect((await methods.abortJob(true, "a", { jobId: "j" })).code).toBe("gate_denied");
     expect(calls.some((c) => c.url.includes("/jobs/cancel"))).toBe(false);
   });
 });
@@ -270,7 +276,7 @@ describe("the methods over OPC UA", () => {
   it("AbortJob answers through the same path", async () => {
     seen.length = 0;
     const result = await call(endpoint, admin, "AbortJob", [new Variant({ dataType: DataType.String, value: "weld-1" })]);
-    expect(seen).toEqual(["/ingest", "/gate/evaluate", "/jobs/cancel", "/ingest"]);
+    expect(seen).toEqual(["/ingest", "/jobs/cancel", "/ingest"]);
     expect(result.outputArguments?.[0].value).toBeDefined();
   });
 

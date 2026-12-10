@@ -84,7 +84,7 @@ describe("RolePermissions read over the wire, anonymous sessions allowed", () =>
       OPCUA_ADMIN_PASSWORD: "admin-test-only-credential",
       OPCUA_VIEWER_USERNAME: "scada-viewer",
       OPCUA_VIEWER_PASSWORD: "viewer-test-only-credential",
-      OPCUA_ALLOW_ANONYMOUS: undefined,
+      OPCUA_ALLOW_ANONYMOUS: "1",
     });
     try {
       server = (await buildAddressSpaceServer(0)).server;

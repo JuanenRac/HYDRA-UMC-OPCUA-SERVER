@@ -31,7 +31,7 @@ something is not implemented it says so.
 | `HYDRA_UMC_OPCUA_LIVENESS` | `1` makes `Online` follow `GET /api/robots/liveness` of HYDRA-UMC-SERVER instead of the `online` switch of the settings (only with `HYDRA_UMC_OPCUA_SOURCE=poll`; with `stream` the service refuses to start): a robot is online only while the server says `live`; `stale`, `unknown`, a robot the report does not list, a server without the route and a report that cannot be read all count as not online, and an unreadable report also makes the roster uncertain | off |
 | `HYDRA_UMC_OPCUA_LIVE_WINDOW_MS` | How long after its last patch a robot is `Live` (at least 1000) | `30000` |
 | `HYDRA_UMC_OPCUA_MQTT` | `1` makes the server follow the MQTT broker and show what the bridges publish on `hydra/bridges/+/opcua` as a read-only tree under `Fleet/<vehicle>/...` (see "Fleet from the MQTT broker" below). Settings: `HYDRA_UMC_OPCUA_MQTT_URL` (`mqtt://host[:port]`, default `mqtt://127.0.0.1:1883`; no TLS), `HYDRA_UMC_OPCUA_MQTT_TOPICS` (comma list of filters), `HYDRA_UMC_OPCUA_MQTT_USER` and `HYDRA_UMC_OPCUA_MQTT_PASSWORD_FILE` (an account whose password is in a file), `HYDRA_UMC_OPCUA_MQTT_STALE_MS` (at least 1000, default `60000`) | off |
-| `OPCUA_ALLOW_ANONYMOUS` | `0` refuses anonymous sessions: every client must log in as the administrator or the viewer | anonymous may read |
+| `OPCUA_ALLOW_ANONYMOUS` | `1` lets anonymous sessions read; otherwise every client must log in as the administrator or the viewer | off |
 | `HYDRA_UMC_OPCUA_HISTORY` | `1` switches Historical Access on (see "Historical access" below); it also needs `HYDRA_UMC_OPCUA_HISTORY_URL` and `HYDRA_UMC_OPCUA_HISTORY_MAP` | off |
 | `OPCUA_HEALTH_PORT` / `OPCUA_HEALTH_HOST` | A separate HTTP listener with `GET /health` (JSON) and `GET /metrics` (Prometheus text): open sessions and subscriptions, sessions rejected, failed logins, login lock, robots and robots online, `SwarmOnline`, whether the roster can be read. It reads numbers only: no secret, no address-space value and no write path | off; host `127.0.0.1` |
 
@@ -70,10 +70,10 @@ systemd, Docker or the shell. Never commit credentials.
   `UncertainNoCommunicationLastUsableValue`, with the time of the last good read
   still as source timestamp, so a SCADA that looks at quality can tell "unknown"
   from a robot that is really offline.
-- **Optional read-only account and no anonymous access.** `OPCUA_VIEWER_USERNAME`
-  and `OPCUA_VIEWER_PASSWORD` add a login that can read and never write, for a
-  poller that needs an identity of its own; `OPCUA_ALLOW_ANONYMOUS=0` then
-  refuses anonymous sessions altogether. Both are off by default.
+- **No anonymous access by default, and an optional read-only account.**
+  `OPCUA_VIEWER_USERNAME` and `OPCUA_VIEWER_PASSWORD` add a login that can read
+  and never write, for a poller that needs an identity of its own.
+  `OPCUA_ALLOW_ANONYMOUS=1` lets anonymous sessions read; it is off by default.
 
 ## Certificates
 
@@ -243,7 +243,7 @@ Off unless `HYDRA_UMC_OPCUA_HISTORY_EVENTS=1` (it needs `HYDRA_UMC_OPCUA_HISTORY
 
 ## StartJob and AbortJob
 
-Off unless `HYDRA_UMC_OPCUA_METHODS=1`. The two methods are on the object `HydraNode_1` (`ns=2;s=HydraNode_1.StartJob` and `.AbortJob`) and answer `Accepted` (Boolean) and `Message` (String); a refusal also gives the status BadUserAccessDenied. Every call goes through these steps in order and stops at the first that refuses: the session is the administrator's (user name and password; not anonymous, not the viewer account); the arguments are valid (a job id of letters, digits, `.`, `_` and `-`, up to 64; a priority of 0 to 1000); the order is written to the audit trail; the capability gate says `allowed`; the job queue takes the order; the outcome is written to the audit trail.
+Off unless `HYDRA_UMC_OPCUA_METHODS=1`. The two methods are on the object `HydraNode_1` (`ns=2;s=HydraNode_1.StartJob` and `.AbortJob`) and answer `Accepted` (Boolean) and `Message` (String); a refusal also gives the status BadUserAccessDenied. Every call goes through these steps in order and stops at the first that refuses: the session is the administrator's (user name and password; not anonymous, not the viewer account); the arguments are valid (a job id of letters, digits, `.`, `_` and `-`, up to 64; a priority of 0 to 1000); the order is written to the audit trail; the capability gate says `allowed`; the job queue takes the order; the outcome is written to the audit trail. `AbortJob` is never held back: it needs only the administrator's session and a valid job id, asks neither the global stop nor the capability gate, and goes through when the audit trail is down (it is recorded when the trail answers).
 
 | Variable | Meaning |
 |---|---|

@@ -79,7 +79,7 @@ const NAMESPACE_URI = "urn:hydra-umc:opcua-server:v1";
 /**
  * What a role may do with the nodes of this server: browse, read and read the role permissions. Nothing is writable by any role (not the
  * administrator's either): the variables are read-only, and no role carries the Write permission. The Anonymous role is listed only when
- * anonymous sessions are allowed, so switching them off (OPCUA_ALLOW_ANONYMOUS=0) is also visible in the permissions a client reads.
+ * anonymous sessions are allowed (OPCUA_ALLOW_ANONYMOUS=1), which is also visible in the permissions a client reads.
  */
 export function readOnlyRolePermissions(allowAnonymous: boolean, history?: { anonymous: boolean }): Array<{ roleId: ReturnType<typeof makeRoles>[number]; permissions: number }> {
   const permissions = PermissionType.Browse | PermissionType.Read | PermissionType.ReadRolePermissions;
@@ -262,10 +262,11 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
     // a session is the administrator's by user name, so a viewer with the same name would be one
     throw new Error("HYDRA-UMC-OPCUA-SERVER: OPCUA_VIEWER_USERNAME must differ from OPCUA_ADMIN_USERNAME");
   }
-  // OPCUA_ALLOW_ANONYMOUS=0 turns anonymous sessions off: every client must log in (administrator or viewer). Default: anonymous may read, as before.
-  const allowAnonymous = (process.env.OPCUA_ALLOW_ANONYMOUS ?? "").trim() !== "0";
+  // Anonymous sessions are off: the telemetry of the fleet is not for whoever reaches the port. Every client logs in (administrator or viewer)
+  // unless OPCUA_ALLOW_ANONYMOUS=1 lets anonymous sessions read.
+  const allowAnonymous = (process.env.OPCUA_ALLOW_ANONYMOUS ?? "").trim() === "1";
   if (!allowAnonymous && !(adminUsername && adminPassword) && !(viewerUsername && viewerPassword)) {
-    console.warn("[HYDRA-UMC-OPCUA-SERVER] OPCUA_ALLOW_ANONYMOUS=0 with no administrator or viewer account: nobody can open a session");
+    console.warn("[HYDRA-UMC-OPCUA-SERVER] anonymous sessions are off and there is no administrator or viewer account: nobody can open a session (set OPCUA_VIEWER_USERNAME and OPCUA_VIEWER_PASSWORD, or OPCUA_ALLOW_ANONYMOUS=1)");
   }
   const maxFailures = Number(process.env.OPCUA_LOGIN_MAX_FAILURES);
   const perNameLimit = Number.isInteger(maxFailures) && maxFailures > 0 ? maxFailures : 10;

@@ -4,5 +4,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     setupFiles: ["./tests/setup-client-trust.ts"],
+    // Most tests read with an anonymous session, which is off unless asked for; the tests of the default unset it themselves.
+    env: { OPCUA_ALLOW_ANONYMOUS: "1" },
   },
 });

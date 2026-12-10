@@ -4,6 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **Anonymous sessions are off by default:** the telemetry of the fleet could be read by anybody who reached the port. Every client now logs in as the administrator or the viewer (`OPCUA_VIEWER_USERNAME`, `OPCUA_VIEWER_PASSWORD`); `OPCUA_ALLOW_ANONYMOUS=1` lets anonymous sessions read as before.
+- **`AbortJob` is never held back:** with the global stop engaged, the capability gate down or the audit trail down, a job could not be withdrawn from the queue. `AbortJob` now needs only the administrator's session; the call is recorded when the audit trail answers.
+
 - **More tests for the version lookup, and a floor for the coverage:** the version read from `package.json` is checked for the working directory, the folder above the entry file, a file that is missing, empty, damaged or without a text version, and for being read once. The coverage job now fails under 92 % of lines, below the 93.48 % measured on main.
 
 ## [0.3.0] - The test clients trust the self-signed certificate of the test servers
