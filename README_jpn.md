@@ -83,7 +83,7 @@ Ignition、Siemens TIA Portal、Rockwell FactoryTalk のような産業用
 * 🔖 **バージョン管理された名前空間と安定した NodeId：** 実際の明示的な名前空間 URI と、明示的な文字列 NodeId——アドレス空間の更新によって、クライアントが依存するパスが密かに変わることはありません。*(実装済み)*
 * 🔐 **セッションごとの書き込み認可：** 匿名セッションと認証済みセッションを区別する、実際の動的なチェック——すべてのクライアントがデフォルトで書き込みアクセス権を得られるわけではありません。*(実装済み)*
 * 📡 **サブスクリプションサポート：** OPC-UA のパブリッシュ・サブスクライブ機構を用いた高効率なデータ更新。*（エンドツーエンドでテスト済み：実際のサブスクリプションがデータ変更通知を届ける）*
-* 🩺 **運用(すべて任意):** `OPCUA_HEALTH_PORT` は別のリスナーを起動します(`OPCUA_HEALTH_HOST` で変えない限りループバックのみ)。`GET /health` と `GET /metrics`(セッション、サブスクリプション、ログイン失敗、ロボット、一覧を読めるか)を提供します。一覧を読めない間、ロボットの `Online` 変数は単なる `false` ではなく Uncertain 品質の `false` になります。`OPCUA_VIEWER_USERNAME`/`OPCUA_VIEWER_PASSWORD` は読み取り専用アカウントを追加し、`OPCUA_ALLOW_ANONYMOUS=0` は匿名セッションを拒否します。一覧の設定はエコシステム共通の `HYDRA_UMC_SERVER_*` の名前も受け付けます。すべて既定では無効または変更なしです。 *(実装済み)*
+* 🩺 **運用(すべて任意):** `OPCUA_HEALTH_PORT` は別のリスナーを起動します(`OPCUA_HEALTH_HOST` で変えない限りループバックのみ)。`GET /health` と `GET /metrics`(セッション、サブスクリプション、ログイン失敗、ロボット、一覧を読めるか)を提供します。一覧を読めない間、ロボットの `Online` 変数は単なる `false` ではなく Uncertain 品質の `false` になります。`OPCUA_VIEWER_USERNAME`/`OPCUA_VIEWER_PASSWORD` は読み取り専用アカウントを追加し、匿名セッションは `OPCUA_ALLOW_ANONYMOUS=1` でない限り拒否します。一覧の設定はエコシステム共通の `HYDRA_UMC_SERVER_*` の名前も受け付けます。すべて既定では無効または変更なしです。 *(実装済み)*
 * 🛡️ **暗号化：** すべての実際のセッションで Signed または Signed+Encrypted（Basic256Sha256、Aes128_Sha256_RsaOaep、または Aes256_Sha256_RsaPss）が必須です - 暗号化されていない `SecurityPolicy.None` 接続は単に非推奨なのではなく、実際に拒否されます。
 
 ## 🧩 HYDRA-UMC での役割

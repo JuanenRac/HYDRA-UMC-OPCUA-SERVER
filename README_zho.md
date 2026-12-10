@@ -82,7 +82,7 @@ FactoryTalk）能够浏览、读取和写入机器人变量，就像它们是标
 * 🔖 **版本化命名空间与稳定的 NodeId：** 真实、明确的命名空间 URI，以及明确的字符串 NodeId——地址空间的更新不会悄悄改变客户端所依赖的路径。*(已实现)*
 * 🔐 **按会话的写入授权：** 真实、动态的检查，区分匿名会话与已认证会话——并非每个客户端默认都能获得写入权限。*(已实现)*
 * 📡 **订阅支持：** 使用 OPC-UA 发布-订阅机制实现高效的数据更新。*（已端到端测试：真实订阅会送达数据变更通知）*
-* 🩺 **运维（均为可选）：** `OPCUA_HEALTH_PORT` 启动一个独立的监听器（除非 `OPCUA_HEALTH_HOST` 另有指定，否则仅回环），提供 `GET /health` 与 `GET /metrics`（会话、订阅、登录失败、机器人、能否读取名册）；在无法读取名册期间，机器人的 `Online` 变量为 `false` 且质量为 Uncertain，而不是单纯的 `false`；`OPCUA_VIEWER_USERNAME`/`OPCUA_VIEWER_PASSWORD` 增加只读账户，`OPCUA_ALLOW_ANONYMOUS=0` 拒绝匿名会话；名册设置也接受整个生态系统通用的 `HYDRA_UMC_SERVER_*` 名称。全部默认关闭或保持不变。 *(已实现)*
+* 🩺 **运维（均为可选）：** `OPCUA_HEALTH_PORT` 启动一个独立的监听器（除非 `OPCUA_HEALTH_HOST` 另有指定，否则仅回环），提供 `GET /health` 与 `GET /metrics`（会话、订阅、登录失败、机器人、能否读取名册）；在无法读取名册期间，机器人的 `Online` 变量为 `false` 且质量为 Uncertain，而不是单纯的 `false`；`OPCUA_VIEWER_USERNAME`/`OPCUA_VIEWER_PASSWORD` 增加只读账户，匿名会话默认被拒绝，除非设置 `OPCUA_ALLOW_ANONYMOUS=1`；名册设置也接受整个生态系统通用的 `HYDRA_UMC_SERVER_*` 名称。全部默认关闭或保持不变。 *(已实现)*
 * 🛡️ **加密：** 每个真实会话都要求 Signed 或 Signed+Encrypted（Basic256Sha256、Aes128_Sha256_RsaOaep 或 Aes256_Sha256_RsaPss）——未加密的 `SecurityPolicy.None` 连接会被真正拒绝,而不仅仅是不建议使用。
 
 ## 🧩 在 HYDRA-UMC 中的角色

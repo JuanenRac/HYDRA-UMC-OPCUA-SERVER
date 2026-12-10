@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **The README says that anonymous sessions are refused by default.**
+
 - **Anonymous sessions are off by default:** the telemetry of the fleet could be read by anybody who reached the port. Every client now logs in as the administrator or the viewer (`OPCUA_VIEWER_USERNAME`, `OPCUA_VIEWER_PASSWORD`); `OPCUA_ALLOW_ANONYMOUS=1` lets anonymous sessions read as before.
 - **`AbortJob` is never held back:** with the global stop engaged, the capability gate down or the audit trail down, a job could not be withdrawn from the queue. `AbortJob` now needs only the administrator's session; the call is recorded when the audit trail answers.
 
