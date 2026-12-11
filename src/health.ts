@@ -8,6 +8,7 @@
 // OPCUA_HEALTH_HOST says otherwise. It only reads numbers: no secret, no address-space data and no write path.
 // =============================================================================
 
+import { guardServer } from "./hostGuard.js";
 import { createServer, type Server } from "node:http";
 
 export type SourceStatus = "not configured" | "ok" | "unreadable";
@@ -99,6 +100,7 @@ export function startHealthServer(options: HealthOptions): Server {
     res.writeHead(404, { "content-type": "text/plain; charset=utf-8" });
     res.end("not found\n");
   });
+  guardServer(server, options.host, false);
   server.listen(options.port, options.host);
   return server;
 }

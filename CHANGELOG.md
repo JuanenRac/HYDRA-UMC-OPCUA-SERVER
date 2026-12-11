@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+- **A web page can no longer use this service through the browser of its own machine:** with no token configured, a page opened on the same computer could point its domain at 127.0.0.1 (DNS rebinding) and reach the HTTP API. While the service listens on loopback with no token, a request whose `Host` or `Origin` header does not name this machine now gets `421`; `HYDRA_UMC_OPCUA_SERVER_ALLOWED_HOSTS` lists other names to accept (comma separated). A service with a token is not affected.
+
 - **The README says that anonymous sessions are refused by default.**
 
 - **Anonymous sessions are off by default:** the telemetry of the fleet could be read by anybody who reached the port. Every client now logs in as the administrator or the viewer (`OPCUA_VIEWER_USERNAME`, `OPCUA_VIEWER_PASSWORD`); `OPCUA_ALLOW_ANONYMOUS=1` lets anonymous sessions read as before.
