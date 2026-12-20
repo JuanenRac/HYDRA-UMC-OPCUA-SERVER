@@ -1,3 +1,5 @@
+// Copyright (C) 2026 JuanenRac (Electro Hobby 3D) <electrohobby3d@gmail.com>
+// GPL-3.0-or-later - see LICENSE
 // The OPC UA clients of these tests connect to servers the tests start themselves, each with a self-signed certificate made on the spot.
 // Newer releases of node-opcua refuse a server certificate the client does not trust yet (BadCertificateUntrusted), so every client the
 // tests create gets a certificate store of its own (in the temporary folder) that accepts an unknown certificate. This is only in the
