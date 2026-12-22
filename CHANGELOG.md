@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- Deterministic boundary and failure tests for the robot roster walk, the strict port parsing, the health port and the metrics text (`tests/limits-edges.test.ts`).
+
 ### Changed
 
 - The name and e-mail of the author are now in the file headers.
