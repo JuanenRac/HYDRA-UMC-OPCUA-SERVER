@@ -29,6 +29,7 @@
 // =============================================================================
 
 import fs from "node:fs";
+import { wholeNumber } from "./wholeNumber.js";
 
 export interface ServiceRef {
   url: string;
@@ -78,7 +79,7 @@ function service(env: NodeJS.ProcessEnv, name: string, tokenOptional: boolean, r
 /** The settings of the methods, or undefined while the switch is off. */
 export function methodsConfigFromEnv(env: NodeJS.ProcessEnv = process.env, read: (file: string) => string = (file) => fs.readFileSync(file, "utf8")): MethodsConfig | undefined {
   if (!methodsEnabled(env)) return undefined;
-  const timeout = Number(env.HYDRA_UMC_OPCUA_METHOD_TIMEOUT_MS);
+  const timeout = wholeNumber(env.HYDRA_UMC_OPCUA_METHOD_TIMEOUT_MS);
   return {
     gate: service(env, "GATE", false, read),
     jobs: service(env, "JOBS", true, read),

@@ -50,6 +50,7 @@ import { faultSourceFromEnv, installFaultAlarms, startFaultPolling } from "./fau
 import { bridgeNamesFromEnv, bridgesEnabled, type BridgeSnapshot } from "./bridges.js";
 import { installLegacyNamespaceAlias, legacyAliasFromEnv, type LegacyAliasConfig } from "./legacyAlias.js";
 import { fleetConfigFromEnv, fleetEnabled, startFleetSubscription, type FleetType, type FleetUpdate } from "./fleet.js";
+import { wholeNumber } from "./wholeNumber.js";
 
 // 4840 is the IANA-registered default OPC-UA TCP port, and node-opcua's
 // own default - kept here explicitly (rather than relying on the library
@@ -62,7 +63,7 @@ export function resolveListenPortOf(env: NodeJS.ProcessEnv = process.env): Resol
 /** The shared `PORT` text on its own: the default is 4840, a value that is set but not a port is an error. */
 export function resolvePort(raw: string | undefined = process.env.PORT): number {
   if (raw === undefined || raw.trim() === "") return 4840;
-  const port = Number(raw);
+  const port = wholeNumber(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new Error(`HYDRA-UMC-OPCUA-SERVER: PORT must be an integer in 1..65535, got ${raw}`);
   }
@@ -268,9 +269,9 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
   if (!allowAnonymous && !(adminUsername && adminPassword) && !(viewerUsername && viewerPassword)) {
     console.warn("[HYDRA-UMC-OPCUA-SERVER] anonymous sessions are off and there is no administrator or viewer account: nobody can open a session (set OPCUA_VIEWER_USERNAME and OPCUA_VIEWER_PASSWORD, or OPCUA_ALLOW_ANONYMOUS=1)");
   }
-  const maxFailures = Number(process.env.OPCUA_LOGIN_MAX_FAILURES);
+  const maxFailures = wholeNumber(process.env.OPCUA_LOGIN_MAX_FAILURES);
   const perNameLimit = Number.isInteger(maxFailures) && maxFailures > 0 ? maxFailures : 10;
-  const maxGlobalFailures = Number(process.env.OPCUA_LOGIN_MAX_FAILURES_GLOBAL);
+  const maxGlobalFailures = wholeNumber(process.env.OPCUA_LOGIN_MAX_FAILURES_GLOBAL);
   const throttle = new LoginThrottle(perNameLimit, 60_000, Number.isInteger(maxGlobalFailures) && maxGlobalFailures > 0 ? maxGlobalFailures : perNameLimit);
   const { serverCertificateManager, userCertificateManager } = createCertificateManagers();
   const alternateHostname = process.env.OPCUA_ALTERNATE_HOSTNAME?.trim();
@@ -757,7 +758,7 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
   // The fleet the bridges publish on the MQTT broker as read-only nodes under a Fleet folder, only while HYDRA_UMC_OPCUA_MQTT=1.
   const fleetValues = new Map<string, { type: FleetType; value: number | boolean | string; observedAtMs: number; receivedAtMs: number }>();
   const fleetObjects = new Map<string, any>();
-  const fleetStaleMs = Math.max(1000, Number(process.env.HYDRA_UMC_OPCUA_MQTT_STALE_MS ?? 60000) || 60000);
+  const fleetStaleMs = Math.max(1000, wholeNumber(process.env.HYDRA_UMC_OPCUA_MQTT_STALE_MS ?? "60000") || 60000);
   const fleetFolder = (options.fleet ?? fleetEnabled()) ? namespace.addFolder(addressSpace.rootFolder.objects, { browseName: "Fleet", nodeId: "s=Fleet", rolePermissions }) : undefined;
   const fleetDataType = { Double: DataType.Double, Boolean: DataType.Boolean, String: DataType.String, Int64: DataType.Int64 } as const;
   const readFleet = (path: string): DataValue => {
@@ -818,7 +819,7 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
 export function liveWindowFromEnv(env: NodeJS.ProcessEnv = process.env): number {
   const raw = env.HYDRA_UMC_OPCUA_LIVE_WINDOW_MS?.trim();
   if (!raw) return 30_000;
-  const value = Number(raw);
+  const value = wholeNumber(raw);
   if (!Number.isInteger(value) || value < 1000) {
     throw new Error(`HYDRA-UMC-OPCUA-SERVER: HYDRA_UMC_OPCUA_LIVE_WINDOW_MS must be an integer of at least 1000, got ${raw}`);
   }

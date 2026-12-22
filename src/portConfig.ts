@@ -10,6 +10,8 @@
 // the console. A value that is set but is not a valid port stops the start.
 // =============================================================================
 
+import { wholeNumber } from "./wholeNumber.js";
+
 export interface ResolvedPort {
   port: number;
   source: "specific" | "PORT" | "default";
@@ -17,7 +19,7 @@ export interface ResolvedPort {
 }
 
 function strictPort(service: string, name: string, raw: string): number {
-  const value = Number(raw);
+  const value = wholeNumber(raw);
   if (!Number.isInteger(value) || value < 1 || value > 65_535) {
     throw new Error(`${service}: ${name} must be an integer in 1..65535, got ${raw}`);
   }

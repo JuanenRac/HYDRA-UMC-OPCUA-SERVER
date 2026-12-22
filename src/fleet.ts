@@ -13,6 +13,7 @@
 // =============================================================================
 import fs from "node:fs";
 import { subscribe, type MqttSubscriber } from "./mqttClient.js";
+import { wholeNumber } from "./wholeNumber.js";
 
 export type FleetType = "Double" | "Boolean" | "String" | "Int64";
 
@@ -64,7 +65,7 @@ export function fleetConfigFromEnv(env: NodeJS.ProcessEnv = process.env, readFil
   const topics = (env.HYDRA_UMC_OPCUA_MQTT_TOPICS ?? "hydra/bridges/+/opcua").split(",").map((t) => t.trim()).filter(Boolean);
   if (topics.length === 0) throw new Error("HYDRA-UMC-OPCUA-SERVER: HYDRA_UMC_OPCUA_MQTT_TOPICS is empty");
   for (const topic of topics) if (!/^[A-Za-z0-9_\-+#/]{1,200}$/.test(topic)) throw new Error(`HYDRA-UMC-OPCUA-SERVER: HYDRA_UMC_OPCUA_MQTT_TOPICS has a topic that is not a plain filter: ${topic}`);
-  const config: FleetConfig = { host: url.hostname, port, topics, staleMs: Math.max(1000, Number(env.HYDRA_UMC_OPCUA_MQTT_STALE_MS ?? 60000) || 60000) };
+  const config: FleetConfig = { host: url.hostname, port, topics, staleMs: Math.max(1000, wholeNumber(env.HYDRA_UMC_OPCUA_MQTT_STALE_MS ?? "60000") || 60000) };
   const user = (env.HYDRA_UMC_OPCUA_MQTT_USER ?? "").trim();
   if (user) {
     config.username = user;

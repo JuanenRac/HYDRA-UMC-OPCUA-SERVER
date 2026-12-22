@@ -10,6 +10,7 @@
 
 import { guardServer } from "./hostGuard.js";
 import { createServer, type Server } from "node:http";
+import { wholeNumber } from "./wholeNumber.js";
 
 export type SourceStatus = "not configured" | "ok" | "unreadable";
 
@@ -38,7 +39,7 @@ export interface HealthOptions {
 export function healthPortFromEnv(env: NodeJS.ProcessEnv = process.env): { port: number; host: string } | null {
   const raw = env.OPCUA_HEALTH_PORT?.trim();
   if (!raw) return null;
-  const port = Number(raw);
+  const port = wholeNumber(raw);
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new Error(`HYDRA-UMC-OPCUA-SERVER: OPCUA_HEALTH_PORT must be an integer in 1..65535, got ${raw}`);
   }

@@ -18,6 +18,7 @@
 import { DataType, StatusCodes, Variant } from "node-opcua";
 import fs from "node:fs";
 import { apiUrl, pollerConfigFromEnv, readJsonCapped } from "./robotSource.js";
+import { wholeNumber } from "./wholeNumber.js";
 
 export interface GroupState {
   active: boolean;
@@ -179,7 +180,7 @@ export function faultSourceFromEnv(env: NodeJS.ProcessEnv = process.env, read: (
     const poller = pollerConfigFromEnv(env);
     if (!poller) throw new Error("HYDRA-UMC-OPCUA-SERVER: HYDRA_UMC_OPCUA_SERVER_FAULTS=1 needs HYDRA_UMC_SERVER_URL and a credential (a token, or a user and password)");
     const rawPoll = env.HYDRA_UMC_OPCUA_FAULTS_POLL_MS?.trim();
-    const every = rawPoll ? Number(rawPoll) : 5000;
+    const every = rawPoll ? wholeNumber(rawPoll) : 5000;
     if (!Number.isInteger(every) || every < 1000) throw new Error(`HYDRA-UMC-OPCUA-SERVER: HYDRA_UMC_OPCUA_FAULTS_POLL_MS must be an integer of at least 1000, got ${rawPoll}`);
     return {
       url: apiUrl(poller.url, "/api/faults?active=1").toString(),
@@ -198,7 +199,7 @@ export function faultSourceFromEnv(env: NodeJS.ProcessEnv = process.env, read: (
   const file = env.HYDRA_UMC_OPCUA_FAULTS_TOKEN_FILE?.trim();
   const token = (file ? read(file) : env.HYDRA_UMC_OPCUA_FAULTS_TOKEN ?? "").trim();
   const raw = env.HYDRA_UMC_OPCUA_FAULTS_POLL_MS?.trim();
-  const interval = raw ? Number(raw) : 5000;
+  const interval = raw ? wholeNumber(raw) : 5000;
   if (!Number.isInteger(interval) || interval < 1000) throw new Error(`HYDRA-UMC-OPCUA-SERVER: HYDRA_UMC_OPCUA_FAULTS_POLL_MS must be an integer of at least 1000, got ${raw}`);
   return { url, ...(token ? { token } : {}), intervalMs: interval };
 }
