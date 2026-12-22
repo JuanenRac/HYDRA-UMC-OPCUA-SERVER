@@ -20,6 +20,7 @@
 import type { RobotSnapshot, RosterMeta } from "./server.js";
 import { extractBridges, type BridgeSnapshot } from "./bridges.js";
 import { rosterFromSettings } from "./robotRoster.js";
+import { wholeNumber } from "./wholeNumber.js";
 
 /** What GET /api/robots/liveness says of each robot, by "<controller id>/<robot id>"; null when the body is not a liveness report. */
 export function extractLiveness(report: unknown): Map<string, string> | null {
@@ -236,7 +237,7 @@ export function pollerConfigFromEnv(
   const hasAccount = Boolean(username) && Boolean(password);
   if (!url || (!token && !hasAccount)) return null;
   const raw = pick("POLL_MS")?.trim();
-  const parsed = raw ? Number(raw) : 5000;
+  const parsed = raw ? wholeNumber(raw) : 5000;
   if (!Number.isInteger(parsed) || parsed < 1000) {
     throw new Error(`HYDRA-UMC-OPCUA-SERVER: HYDRA_SERVER_POLL_MS (or HYDRA_UMC_SERVER_POLL_MS) must be an integer of at least 1000, got ${raw}`);
   }

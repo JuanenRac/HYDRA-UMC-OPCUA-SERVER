@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- The whole numbers read from the environment (the listen and health ports, `PORT`, the live window, the history limits, the poll intervals, the method timeout, the login failure limits and the fleet stale time) are plain ASCII digits only. `0x50`, `1e3`, `80.0`, `+80` and digits of other scripts were read as numbers by `Number()` and are now refused (or fall back to the default where the setting has one). Tests in `tests/wholeNumber.test.ts`.
+
 ### Changed
 
 - The README files in the eight languages state the current number of automated tests, 338.

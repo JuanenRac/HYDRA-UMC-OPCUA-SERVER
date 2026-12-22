@@ -32,6 +32,7 @@ import { DataType, DataValue, HistoryReadResult, ReadProcessedDetails, StatusCod
 import { apiUrl, readJsonCapped } from "./robotSource.js";
 import { DEFAULT_MAX_INTERVALS, MAX_INTERVALS_LIMIT, readProcessed } from "./historyProcessed.js";
 import { parseEventsMap, type EventRule } from "./historyEvents.js";
+import { wholeNumber } from "./wholeNumber.js";
 
 /** Which series of the data lake a variable shows. */
 export interface SeriesRef {
@@ -87,7 +88,7 @@ export function historyConfigFromEnv(env: NodeJS.ProcessEnv = process.env): Hist
   const intIn = (name: string, fallback: number, min: number, max: number): number => {
     const text = env[name]?.trim();
     if (!text) return fallback;
-    const value = Number(text);
+    const value = wholeNumber(text);
     if (!Number.isInteger(value) || value < min || value > max) throw new Error(`HYDRA-UMC-OPCUA-SERVER: ${name} must be an integer from ${min} to ${max}, got ${text}`);
     return value;
   };
