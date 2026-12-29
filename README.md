@@ -120,6 +120,16 @@ flowchart LR
 
 Deliberately deferred, and why: a fully dynamic address space (the per-robot tree already follows the roster HYDRA-UMC-SERVER reports; the rest is built once at startup); and the Pub/Sub roadmap item (still unimplemented - no client depends on it yet).
 
+## 🖼️ Screenshots
+
+Captured on a test bench with made-up sample data and no real installation behind them.
+
+<p align="center">
+  <img src="images/screenshots/browse.png" alt="OPC UA address space" width="100%">
+</p>
+
+<p align="center"><em>A test client on the same computer browses the address space of the server.</em></p>
+
 ## ⚙️ Configuration
 
 The listen port is read from `HYDRA_UMC_OPCUA_PORT` first (4840 by default). The shared `PORT` still works as a last resort and prints a warning, so an environment file shared by several services cannot move the server onto another service's port by accident; a value that is set but is not a valid port stops the start, and the container health check follows the same order. Historical Access is off by default. `HYDRA_UMC_OPCUA_HISTORY=1` switches it on, `HYDRA_UMC_OPCUA_HISTORY_URL` names HYDRA-UMC-DATALAKE (with `HYDRA_UMC_OPCUA_HISTORY_TOKEN` when it has a read token) and `HYDRA_UMC_OPCUA_HISTORY_MAP` is a JSON file that maps variables to series; only the mapped variables answer a HistoryRead, anonymous sessions are refused unless `HYDRA_UMC_OPCUA_HISTORY_ANONYMOUS=1`, and one read takes at most `HYDRA_UMC_OPCUA_HISTORY_MAX_POINTS` points (10000 by default). Nothing becomes writable. Processed history is off by default too: `HYDRA_UMC_OPCUA_HISTORY_AGGREGATES=1` makes it answer Average, Minimum, Maximum, Count and Interpolative (at most `HYDRA_UMC_OPCUA_HISTORY_MAX_INTERVALS` intervals per read, 1000 by default; with `HYDRA_UMC_OPCUA_HISTORY_USE_DATALAKE_WINDOWS=1` the average, minimum, maximum and count of a read, forwards or backwards, come from the windows and rollups of the data lake, and the raw points are used whenever it cannot answer; an interval whose points were already replaced by rollups is then Uncertain, not empty), and `HYDRA_UMC_OPCUA_HISTORY_EVENTS=1` with `HYDRA_UMC_OPCUA_HISTORY_EVENTS_MAP` (a JSON file of limit rules per object) makes it answer event history derived from the stored series. `HYDRA_UMC_OPCUA_LIVENESS=1` (off by default, polling mode only) makes `Online` follow `GET /api/robots/liveness` of HYDRA-UMC-SERVER instead of the `online` switch of the settings: a robot is online only while the server says `live`; `stale`, `unknown`, a robot the report does not list and a report that cannot be read all count as not online.
@@ -192,7 +202,7 @@ HYDRA-UMC-OPCUA-SERVER/
 ├── tests/                     Vitest suite - server and security behavior
 ├── docs/                      OPERATIONS.md: what an integrator needs to run, connect to and safely expose this server
 ├── nodeset/                   HydraUmc.NodeSet2.xml: the information model of the namespace as a NodeSet2 file (scripts/export_nodeset.ts writes and checks it)
-├── images/                    Media and diagrams
+├── images/                    README banner and screenshots
 ├── scripts/                   Utility scripts (bump-version.mjs, export_nodeset.ts)
 ├── tools/                     build_test.py (non-versioning build check), ci_validate.py (manifest/CHANGELOG/docs validation used by CI), hydra_project_tool.py, and the shared _doc_policy.py and _readme_parity.py
 ├── .github/                   CI workflow and issue templates

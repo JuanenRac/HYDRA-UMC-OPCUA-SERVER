@@ -124,6 +124,16 @@ flowchart LR
 
 有意推迟的内容及原因：按机器人划分的动态地址空间树（目前是静态的，仅在启动时构建一次——之后新增的机器人需要重启才会出现）；以及路线图中的 Pub/Sub 事项（尚未实现——目前没有客户端依赖它）。
 
+## 🖼️ 屏幕截图
+
+在测试台上使用虚构的示例数据截取，背后没有真实的安装。
+
+<p align="center">
+  <img src="images/screenshots/browse.png" alt="OPC UA 地址空间" width="100%">
+</p>
+
+<p align="center"><em>同一台计算机上的测试客户端浏览服务器的地址空间。</em></p>
+
 ## ⚙️ 配置
 
 监听端口首先从 `HYDRA_UMC_OPCUA_PORT` 读取（默认 4840）。共享的 `PORT` 仍可作为最后手段并会打印警告，这样多个服务共用的环境文件就不会意外把服务器移到另一个服务的端口上；已设置但不是有效端口的值会终止启动，容器健康检查遵循相同的顺序。 历史访问默认关闭。`HYDRA_UMC_OPCUA_HISTORY=1` 将其打开，`HYDRA_UMC_OPCUA_HISTORY_URL` 指向 HYDRA-UMC-DATALAKE（若它有读取令牌，再设置 `HYDRA_UMC_OPCUA_HISTORY_TOKEN`），`HYDRA_UMC_OPCUA_HISTORY_MAP` 是把变量映射到序列的 JSON 文件；只有被映射的变量才响应 HistoryRead，匿名会话会被拒绝，除非设置 `HYDRA_UMC_OPCUA_HISTORY_ANONYMOUS=1`，一次读取最多取 `HYDRA_UMC_OPCUA_HISTORY_MAX_POINTS` 个点（默认 10000）。没有任何内容变为可写。 处理后的历史同样默认关闭：`HYDRA_UMC_OPCUA_HISTORY_AGGREGATES=1` 使其响应 Average、Minimum、Maximum、Count 和 Interpolative（每次读取最多 `HYDRA_UMC_OPCUA_HISTORY_MAX_INTERVALS` 个区间，默认 1000；加上 `HYDRA_UMC_OPCUA_HISTORY_USE_DATALAKE_WINDOWS=1` 后，读取（正向或反向）的平均值、最小值、最大值和计数取自 data lake 的窗口和汇总，无法回答时使用原始点；此时点已被汇总替换的区间显示为不确定（Uncertain），而不是空），`HYDRA_UMC_OPCUA_HISTORY_EVENTS=1` 加上 `HYDRA_UMC_OPCUA_HISTORY_EVENTS_MAP`（按对象列出限值规则的 JSON 文件）使其响应由已存序列推导出的事件历史。 设置 `HYDRA_UMC_OPCUA_LIVENESS=1`（默认关闭，仅轮询模式）后，`Online` 跟随 HYDRA-UMC-SERVER 的 `GET /api/robots/liveness`，而不是设置里的 `online` 开关：只有服务器报告 `live` 时机器人才在线；`stale`、`unknown`、报告中未列出的机器人以及无法读取的报告都按不在线处理。
@@ -196,7 +206,7 @@ HYDRA-UMC-OPCUA-SERVER/
 ├── tests/                     Vitest 测试套件——服务器与安全行为
 ├── docs/                      OPERATIONS.md: 集成人员运行、连接并安全暴露此服务器所需的内容
 ├── nodeset/                   HydraUmc.NodeSet2.xml: 以 NodeSet2 文件表示的命名空间信息模型 (由 scripts/export_nodeset.ts 写出并校验)
-├── images/                    媒体与图表
+├── images/                    README 横幅和截图
 ├── scripts/                   实用脚本 (bump-version.mjs、export_nodeset.ts)
 ├── tools/                     build_test.py (不改版本的构建检查)、ci_validate.py (CI 使用的清单/CHANGELOG/文档校验)、hydra_project_tool.py,以及共享的 _doc_policy.py 和 _readme_parity.py
 ├── .github/                   CI 工作流和 Issue 模板

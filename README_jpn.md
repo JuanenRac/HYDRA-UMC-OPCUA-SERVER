@@ -125,6 +125,16 @@ flowchart LR
 
 意図的に後回しにしたものとその理由:ロボットごとの動的なアドレス空間ツリー(現状は起動時に一度だけ構築される静的なツリーで、後から追加したロボットを表示するには再起動が必要)、ロードマップの Pub/Sub 項目(まだ未実装 - 依存するクライアントはまだない)。
 
+## 🖼️ スクリーンショット
+
+テストベンチで架空のサンプルデータを使って撮影したもので、実際の設備は接続されていません。
+
+<p align="center">
+  <img src="images/screenshots/browse.png" alt="OPC UA アドレス空間" width="100%">
+</p>
+
+<p align="center"><em>同じコンピュータ上のテストクライアントがサーバーのアドレス空間を参照します。</em></p>
+
 ## ⚙️ 設定
 
 待ち受けポートは、まず `HYDRA_UMC_OPCUA_PORT` から読み取ります（既定は 4840）。共有の `PORT` は最後の手段として引き続き使え、警告を表示します。そのため、複数のサービスで共有する環境ファイルがサーバーを他のサービスのポートへうっかり移すことはありません。設定されていても有効なポートでない値は起動を止め、コンテナのヘルスチェックも同じ順序に従います。 履歴アクセスは既定で無効です。`HYDRA_UMC_OPCUA_HISTORY=1` で有効になり、`HYDRA_UMC_OPCUA_HISTORY_URL` で HYDRA-UMC-DATALAKE を指定し（読み取りトークンがある場合は `HYDRA_UMC_OPCUA_HISTORY_TOKEN`）、`HYDRA_UMC_OPCUA_HISTORY_MAP` は変数と系列を対応づける JSON ファイルです。対応づけた変数だけが HistoryRead に応答し、匿名セッションは `HYDRA_UMC_OPCUA_HISTORY_ANONYMOUS=1` でない限り拒否され、1 回の読み出しは最大 `HYDRA_UMC_OPCUA_HISTORY_MAX_POINTS` 点（既定 10000）までです。書き込み可能になるものはありません。 加工済み履歴も既定で無効です。`HYDRA_UMC_OPCUA_HISTORY_AGGREGATES=1` で Average、Minimum、Maximum、Count、Interpolative に応答し（1 回の読み出しは最大 `HYDRA_UMC_OPCUA_HISTORY_MAX_INTERVALS` 区間、既定 1000。`HYDRA_UMC_OPCUA_HISTORY_USE_DATALAKE_WINDOWS=1` を付けると、読み出し（順方向でも逆方向でも）の平均・最小・最大・個数は data lake のウィンドウとロールアップから取り、答えられないときは生の点を使います。その場合、点がすでにロールアップに置き換えられた区間は、空ではなく Uncertain になります）、`HYDRA_UMC_OPCUA_HISTORY_EVENTS=1` と `HYDRA_UMC_OPCUA_HISTORY_EVENTS_MAP`（オブジェクトごとの限界値ルールの JSON ファイル）で、保存された系列から導いたイベント履歴に応答します。 `HYDRA_UMC_OPCUA_LIVENESS=1`（既定ではオフ、ポーリングモードのみ）にすると、`Online` は設定の `online` スイッチではなく HYDRA-UMC-SERVER の `GET /api/robots/liveness` に従います。ロボットはサーバーが `live` と言っている間だけオンラインで、`stale`、`unknown`、レポートに載っていないロボット、読み取れないレポートはすべてオンラインとして扱われません。
@@ -199,7 +209,7 @@ HYDRA-UMC-OPCUA-SERVER/
 ├── tests/                     Vitest スイート —— サーバーとセキュリティの動作
 ├── docs/                      OPERATIONS.md: インテグレーターがこのサーバーを動かし、接続し、安全に公開するために必要なこと
 ├── nodeset/                   HydraUmc.NodeSet2.xml: 名前空間の情報モデルを NodeSet2 ファイルにしたもの (scripts/export_nodeset.ts が書き出して検査)
-├── images/                    メディアと図表
+├── images/                    README のバナーとスクリーンショット
 ├── scripts/                   補助スクリプト (bump-version.mjs、export_nodeset.ts)
 ├── tools/                     build_test.py (バージョンを変えないビルド確認)、ci_validate.py (CI が使うマニフェスト/CHANGELOG/ドキュメントの検証)、hydra_project_tool.py、共有の _doc_policy.py と _readme_parity.py
 ├── .github/                   CI ワークフローと Issue テンプレート
