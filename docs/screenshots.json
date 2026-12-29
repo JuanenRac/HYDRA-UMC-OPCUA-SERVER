@@ -1,0 +1,27 @@
+{
+  "screens": [
+    {
+      "file": "browse.png",
+      "alt": {
+        "en": "OPC UA address space",
+        "es": "Espacio de direcciones OPC UA",
+        "fr": "Espace d'adressage OPC UA",
+        "it": "Spazio degli indirizzi OPC UA",
+        "de": "OPC-UA-Adressraum",
+        "zh": "OPC UA 地址空间",
+        "ja": "OPC UA アドレス空間",
+        "pt": "Espaço de endereçamento OPC UA"
+      },
+      "caption": {
+        "en": "A test client on the same computer browses the address space of the server.",
+        "es": "Un cliente de prueba en el mismo equipo recorre el espacio de direcciones del servidor.",
+        "fr": "Un client de test sur le même ordinateur parcourt l'espace d'adressage du serveur.",
+        "it": "Un client di prova sullo stesso computer esplora lo spazio degli indirizzi del server.",
+        "de": "Ein Testclient auf demselben Rechner durchsucht den Adressraum des Servers.",
+        "zh": "同一台计算机上的测试客户端浏览服务器的地址空间。",
+        "ja": "同じコンピュータ上のテストクライアントがサーバーのアドレス空間を参照します。",
+        "pt": "Um cliente de teste no mesmo computador percorre o espaço de endereçamento do servidor."
+      }
+    }
+  ]
+}

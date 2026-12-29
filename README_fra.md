@@ -120,6 +120,16 @@ flowchart LR
 
 Délibérément reporté, et pourquoi : un espace d'adressage entièrement dynamique (l'arbre par robot suit déjà la liste que rapporte HYDRA-UMC-SERVER ; le reste est construit une fois au démarrage) ; et le point Pub/Sub de la feuille de route (toujours non implémenté - aucun client n'en dépend pour l'instant).
 
+## 🖼️ Captures d'écran
+
+Capturées sur un banc d'essai avec des données d'exemple fictives et sans installation réelle derrière.
+
+<p align="center">
+  <img src="images/screenshots/browse.png" alt="Espace d'adressage OPC UA" width="100%">
+</p>
+
+<p align="center"><em>Un client de test sur le même ordinateur parcourt l'espace d'adressage du serveur.</em></p>
+
 ## ⚙️ Configuration
 
 Le port d'écoute est lu d'abord dans `HYDRA_UMC_OPCUA_PORT` (4840 par défaut). Le `PORT` partagé reste valable en dernier recours et affiche un avertissement, de sorte qu'un fichier d'environnement partagé par plusieurs services ne puisse pas déplacer le serveur sur le port d'un autre service par accident ; une valeur définie mais qui n'est pas un port valide arrête le démarrage, et le contrôle de santé du conteneur suit le même ordre. L'accès historique est désactivé par défaut. `HYDRA_UMC_OPCUA_HISTORY=1` l'active, `HYDRA_UMC_OPCUA_HISTORY_URL` désigne HYDRA-UMC-DATALAKE (avec `HYDRA_UMC_OPCUA_HISTORY_TOKEN` s'il a un jeton de lecture) et `HYDRA_UMC_OPCUA_HISTORY_MAP` est un fichier JSON qui associe des variables à des séries ; seules les variables associées répondent à un HistoryRead, les sessions anonymes sont refusées sauf avec `HYDRA_UMC_OPCUA_HISTORY_ANONYMOUS=1`, et une lecture prend au plus `HYDRA_UMC_OPCUA_HISTORY_MAX_POINTS` points (10000 par défaut). Rien ne devient inscriptible. L'historique traité est lui aussi désactivé par défaut : `HYDRA_UMC_OPCUA_HISTORY_AGGREGATES=1` lui fait répondre Average, Minimum, Maximum, Count et Interpolative (au plus `HYDRA_UMC_OPCUA_HISTORY_MAX_INTERVALS` intervalles par lecture, 1000 par défaut ; avec `HYDRA_UMC_OPCUA_HISTORY_USE_DATALAKE_WINDOWS=1` la moyenne, le minimum, le maximum et le comptage d'une lecture, vers l'avant ou vers l'arrière, viennent des fenêtres et des rollups du data lake, et les points bruts servent quand il ne peut pas répondre ; un intervalle dont les points ont déjà été remplacés par des rollups est alors Incertain, pas vide), et `HYDRA_UMC_OPCUA_HISTORY_EVENTS=1` avec `HYDRA_UMC_OPCUA_HISTORY_EVENTS_MAP` (un fichier JSON de règles de limites par objet) lui fait répondre l'historique des événements dérivé des séries stockées. `HYDRA_UMC_OPCUA_LIVENESS=1` (désactivé par défaut, mode d'interrogation seulement) fait suivre à `Online` `GET /api/robots/liveness` de HYDRA-UMC-SERVER au lieu de l'interrupteur `online` des réglages : un robot n'est en ligne que tant que le serveur dit `live` ; `stale`, `unknown`, un robot que le rapport ne liste pas et un rapport illisible comptent comme hors ligne.
@@ -192,7 +202,7 @@ HYDRA-UMC-OPCUA-SERVER/
 ├── tests/                     Suite Vitest - comportement serveur et sécurité
 ├── docs/                      OPERATIONS.md : ce dont un intégrateur a besoin pour exécuter, joindre et exposer en sécurité ce serveur
 ├── nodeset/                   HydraUmc.NodeSet2.xml : le modèle d'information de l'espace de noms en fichier NodeSet2 (scripts/export_nodeset.ts l'écrit et le vérifie)
-├── images/                    Médias et diagrammes
+├── images/                    Bannière et captures du README
 ├── scripts/                   Scripts utilitaires (bump-version.mjs, export_nodeset.ts)
 ├── tools/                     build_test.py (contrôle de build sans version), ci_validate.py (validation manifeste/CHANGELOG/docs utilisée par la CI), hydra_project_tool.py et les partagés _doc_policy.py et _readme_parity.py
 ├── .github/                   workflow de CI et modèles de tickets
