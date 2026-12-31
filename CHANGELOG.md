@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.3.4] - Read-only sessions stay read-only and safer alarms
+
 ### Fixed
 
 - `StartJob` says when a failed or cancelled job waits again, and refuses one that already ran to the end.
