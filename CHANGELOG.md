@@ -4,9 +4,14 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Fixed
+
+- A read-only or anonymous session can no longer disable, acknowledge or comment on the fault alarms, nor rewrite the range of a variable: a node that names no permissions is now read only, and only the administrator may call its methods.
+- A disabled alarm, or an alarm that can not be updated, no longer ends the server.
+
 ### Changed
 
-- The README files in the eight languages state the current number of automated tests, 343.
+- The README files in the eight languages state the current number of automated tests, 346.
 
 ### Added
 
