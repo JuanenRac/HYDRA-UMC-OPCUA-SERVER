@@ -467,6 +467,10 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
     },
   });
 
+  // declared here because the reader of ActiveRobotCount runs while the address space is still being built
+  let rosterMeta: RosterMeta = { stale: false };
+  let rosterSeen = false;
+
   const activeRobotCountNode = namespace.addVariable({
     componentOf: hydraNode,
     browseName: "ActiveRobotCount",
@@ -565,8 +569,7 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
   // is no longer in the list has its object and variables removed, and
   // ActiveRobotCount follows the number of robots reported online.
   const robotObjects = new Map<string, { object: any; state: RobotSnapshot; seenAtMs?: number }>();
-  let rosterMeta: RosterMeta = { stale: false };
-  let rosterSeen = false;
+
   // How recent a patch from a robot must be for it to count as Live (HYDRA_UMC_OPCUA_LIVE_WINDOW_MS, at least one second).
   const liveWindowMs = liveWindowFromEnv();
   const seenBeforeListed = new Map<string, number>();

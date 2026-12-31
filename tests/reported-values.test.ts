@@ -64,8 +64,8 @@ describe("on a real server", () => {
 
   it("leaves out a fleet node that clashes with an earlier message and keeps applying the rest", () => {
     const at = Date.now();
-    built.setFleet({ observedAtMs: at, nodes: [{ path: "Fleet/v/a", type: "Double", value: 1 }] });
-    built.setFleet({ observedAtMs: at, nodes: [{ path: "Fleet/v/a/b", type: "Double", value: 2 }, { path: "Fleet/v/c", type: "Double", value: 3 }] });
+    built.setFleet({ vehicle: "v", observedAtMs: at, nodes: [{ path: "Fleet/v/a", type: "Double", value: 1 }] });
+    built.setFleet({ vehicle: "v", observedAtMs: at, nodes: [{ path: "Fleet/v/a/b", type: "Double", value: 2 }, { path: "Fleet/v/c", type: "Double", value: 3 }] });
     expect(node("Fleet.v.c").readValue().value.value).toBe(3);
     expect(built.fleetCount()).toBe(2);
   });
@@ -75,7 +75,7 @@ describe("a broker that refuses the subscription", () => {
   it("is not reported as connected", async () => {
     const broker = net.createServer((socket) => {
       socket.on("data", (data) => {
-        const type = data[0]! >> 4;
+        const type = (data as Buffer)[0]! >> 4;
         if (type === 1) socket.write(Buffer.from([0x20, 2, 0, 0]));
         if (type === 8) socket.write(Buffer.from([0x90, 3, 0, 1, 0x80]));
       });
