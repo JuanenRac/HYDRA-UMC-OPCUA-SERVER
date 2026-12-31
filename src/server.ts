@@ -467,6 +467,10 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
     },
   });
 
+  // declared here because the reader of ActiveRobotCount runs while the address space is still being built
+  let rosterMeta: RosterMeta = { stale: false };
+  let rosterSeen = false;
+
   const activeRobotCountNode = namespace.addVariable({
     componentOf: hydraNode,
     browseName: "ActiveRobotCount",
@@ -478,7 +482,15 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
     ...historyProps("HydraNode_1.ActiveRobotCount"),
     minimumSamplingInterval: 1000,
     value: {
-      get: () => new Variant({ dataType: DataType.UInt32, value: state.activeRobotCount }),
+      // A count of 0 is only Good when the list it was counted from is: unknown before the first one, the last usable one while it is stale.
+      timestamped_get: () =>
+        !rosterSeen && state.activeRobotCount === 0
+          ? new DataValue({ value: new Variant({ dataType: DataType.Null }), statusCode: StatusCodes.BadWaitingForInitialData })
+          : new DataValue({
+              value: new Variant({ dataType: DataType.UInt32, value: state.activeRobotCount }),
+              statusCode: rosterMeta.stale ? StatusCodes.UncertainNoCommunicationLastUsableValue : StatusCodes.Good,
+              sourceTimestamp: rosterMeta.observedAtMs !== undefined ? new Date(rosterMeta.observedAtMs) : new Date(),
+            }),
     },
   });
 
@@ -557,7 +569,7 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
   // is no longer in the list has its object and variables removed, and
   // ActiveRobotCount follows the number of robots reported online.
   const robotObjects = new Map<string, { object: any; state: RobotSnapshot; seenAtMs?: number }>();
-  let rosterMeta: RosterMeta = { stale: false };
+
   // How recent a patch from a robot must be for it to count as Live (HYDRA_UMC_OPCUA_LIVE_WINDOW_MS, at least one second).
   const liveWindowMs = liveWindowFromEnv();
   const seenBeforeListed = new Map<string, number>();
@@ -574,6 +586,8 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
   const setRobots = (robots: RobotSnapshot[], meta: RosterMeta = { stale: false }): void => {
     // the last successful read keeps its time while the roster is stale
     rosterMeta = { stale: meta.stale, observedAtMs: meta.observedAtMs ?? rosterMeta.observedAtMs };
+    // a first read that failed tells nothing about the robots
+    if (!meta.stale) rosterSeen = true;
     const wanted = new Map<string, RobotSnapshot>();
     for (const robot of robots) {
       const key = robotNodeKey(robot.id);
@@ -795,6 +809,9 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
       if (known && known.type !== node.type) continue; // the type of a node does not change once it exists
       const segments = node.path.split("/");
       if (!known) {
+        // A path cannot be a value and a folder at once, also across two messages: such a node is left out.
+        const folders = segments.slice(1, -1).map((_, i) => segments.slice(0, i + 2).join("/"));
+        if (fleetObjects.has(node.path) || folders.some((folder) => fleetValues.has(folder))) continue;
         let parent: any = fleetFolder;
         let key = "Fleet";
         for (const segment of segments.slice(1, -1)) {
@@ -806,7 +823,6 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
           }
           parent = object;
         }
-        fleetValues.set(node.path, { type: node.type, value: node.value, observedAtMs: update.observedAtMs, receivedAtMs });
         namespace.addVariable({
           componentOf: parent,
           browseName: segments[segments.length - 1]!,
@@ -818,6 +834,8 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
           minimumSamplingInterval: 1000,
           value: { timestamped_get: () => readFleet(node.path) },
         });
+        // noted once the node exists, so a node that could not be made is tried again
+        fleetValues.set(node.path, { type: node.type, value: node.value, observedAtMs: update.observedAtMs, receivedAtMs });
       } else {
         fleetValues.set(node.path, { type: node.type, value: node.value, observedAtMs: update.observedAtMs, receivedAtMs });
       }
@@ -901,6 +919,10 @@ async function main() {
     }
     sourceStatus = "unreadable"; // until the first read works
   }
+  if (!source && (process.env.HYDRA_UMC_SERVER_URL || process.env.HYDRA_SERVER_URL)) {
+    console.warn("[HYDRA-UMC-OPCUA-SERVER] an address of HYDRA-UMC-SERVER is set without a credential (a token, or a user and password): the robots are not read");
+  }
+  if (!source && bridgesEnabled()) console.warn("[HYDRA-UMC-OPCUA-SERVER] HYDRA_UMC_OPCUA_BRIDGES is on without a source: the Bridges folder stays empty");
   const fleetConfig = fleetConfigFromEnv();
   if (fleetConfig) {
     let dropped = 0;

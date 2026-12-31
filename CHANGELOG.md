@@ -6,12 +6,19 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- `StartJob` says when a failed or cancelled job waits again, and refuses one that already ran to the end.
+- `ActiveRobotCount` is unknown before the first list of robots and uncertain while it is stale; an answer without the list no longer deletes the robots.
+- The fault alarms raise an event only when something changes, with a severity of at least 1.
+- An aggregate with an interval under one millisecond is refused, and the minimum and maximum of very long intervals no longer fail.
+- A fleet message that clashes with an earlier one, or cannot be applied, no longer drops the connection to the broker; a refused subscription or a broker that stops answering is not reported as connected.
+- `AbortJob` asks the queue without waiting for the audit trail; a server address without a credential is warned about at start.
+- Node.js 22.13 or newer is what the dependencies need, and the documents now say so.
 - A read-only or anonymous session can no longer disable, acknowledge or comment on the fault alarms, nor rewrite the range of a variable: a node that names no permissions is now read only, and only the administrator may call its methods.
 - A disabled alarm, or an alarm that can not be updated, no longer ends the server.
 
 ### Changed
 
-- The README files in the eight languages state the current number of automated tests, 346.
+- The README files in the eight languages state the current number of automated tests, 354.
 
 ### Added
 

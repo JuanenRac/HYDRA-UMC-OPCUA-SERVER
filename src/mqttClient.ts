@@ -144,6 +144,7 @@ export function subscribe(options: MqttOptions, filters: readonly string[], onMe
     if (stopped) return;
     let pending: Buffer = Buffer.alloc(0);
     const current = net.connect({ host: options.host, port: options.port });
+    let pongDue = false;
     socket = current;
     current.setNoDelay(true);
     current.on("connect", () => current.write(connectPacket(options)));
@@ -158,16 +159,34 @@ export function subscribe(options: MqttOptions, filters: readonly string[], onMe
               return;
             }
             current.write(subscribePacket(1, filters));
-            setConnected(true);
-            pause = 1000;
             const every = Math.max(1, (options.keepAliveS ?? 30) / 2) * 1000;
             if (ping) clearInterval(ping);
-            ping = setInterval(() => current.write(Buffer.from([0xc0, 0])), every);
+            // a broker that left a ping unanswered for a whole period is gone, whatever TCP still says
+            ping = setInterval(() => {
+              if (pongDue) return void current.destroy(new Error("the broker does not answer the ping"));
+              pongDue = true;
+              current.write(Buffer.from([0xc0, 0]));
+            }, every);
             ping.unref();
+          } else if (item.type === 9) {
+            // SUBACK: connected only once every filter was granted (0x80 is a refusal)
+            if (item.body.length < 3 || item.body.subarray(2).includes(0x80)) {
+              current.destroy(new Error("the broker refused the subscription"));
+              return;
+            }
+            setConnected(true);
+            pause = 1000;
+          } else if (item.type === 13) {
+            pongDue = false;
           } else if (item.type === 3) {
             const message = parsePublish(item.flags, item.body);
             if (message.qos === 1) current.write(Buffer.from([0x40, 2, (message.id >> 8) & 0xff, message.id & 0xff]));
-            onMessage(message.topic, Buffer.from(message.payload));
+            // a message the reader cannot apply is its own problem: it does not cut the connection for every other vehicle
+            try {
+              onMessage(message.topic, Buffer.from(message.payload));
+            } catch (error) {
+              console.warn(`[HYDRA-UMC-OPCUA-SERVER] a message of the broker was not applied: ${error instanceof Error ? error.message : String(error)}`);
+            }
           }
         }
       } catch (error) {

@@ -91,6 +91,17 @@ export function methodsConfigFromEnv(env: NodeJS.ProcessEnv = process.env, read:
 
 const refuse = (code: MethodCode, message: string): MethodResult => ({ accepted: false, code, message });
 
+/** What the answer of `POST /jobs/submit` means: a 200 is either a job that waits again (`retried`) or one the queue already had (`duplicate`), in any state. */
+function submitResult(status: number, body: unknown): MethodResult {
+  const ok = (message: string): MethodResult => ({ accepted: true, code: "ok", message });
+  if (status === 201) return ok("the job was submitted to the queue");
+  if (status !== 200) return refuse("dispatcher_refused", `the job queue refused the job (HTTP ${status})`);
+  const job = body as { result?: unknown; Status?: unknown } | null;
+  if (job?.result === "retried") return ok("the job had failed or was cancelled: it waits in the queue again and a robot will run it");
+  if (job?.Status === "done") return refuse("dispatcher_refused", "a job with this id already ran to the end: it will not run again, use a new id");
+  return ok("the job is already in the queue; nothing new was scheduled");
+}
+
 export class JobMethods {
   constructor(
     private readonly config: MethodsConfig,
@@ -207,8 +218,8 @@ export class JobMethods {
     }
     let result: MethodResult;
     try {
-      const { status } = await this.send(this.config.jobs, "/jobs/submit", { id: jobId, priority, ...(tool ? { requiredTool: tool } : {}), dedupKey: jobId });
-      result = status === 200 || status === 201 ? { accepted: true, code: "ok", message: status === 201 ? "the job was submitted to the queue" : "the job is already in the queue; nothing new was scheduled" } : refuse("dispatcher_refused", `the job queue refused the job (HTTP ${status})`);
+      const { status, body } = await this.send(this.config.jobs, "/jobs/submit", { id: jobId, priority, ...(tool ? { requiredTool: tool } : {}), dedupKey: jobId });
+      result = submitResult(status, body);
     } catch (error) {
       result = refuse("dispatcher_unavailable", `the job queue could not be asked: ${(error as Error).message}`);
     }
@@ -222,7 +233,7 @@ export class JobMethods {
     if (typeof jobId !== "string" || !JOB_ID.test(jobId)) return refuse("bad_arguments", "jobId must be letters, digits, '.', '_' or '-' (up to 64)");
     // Aborting is never conditional: neither the global stop, the capability gate nor an audit trail that is down may keep a job in the queue
     // (an operator empties it precisely while the stop is engaged). The call is still recorded when the trail answers.
-    await this.audit("AbortJob", caller, jobId, "order");
+    const ordered = this.audit("AbortJob", caller, jobId, "order");
     let result: MethodResult;
     try {
       const { status } = await this.send(this.config.jobs, "/jobs/cancel", { id: jobId });
@@ -233,6 +244,7 @@ export class JobMethods {
     } catch (error) {
       result = refuse("dispatcher_unavailable", `the job queue could not be asked: ${(error as Error).message}`);
     }
+    await ordered;
     await this.audit("AbortJob", caller, jobId, result.code);
     return result;
   }

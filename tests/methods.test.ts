@@ -80,6 +80,18 @@ describe("StartJob", () => {
     expect((await methods.startJob(true, "a", { jobId: "j1" })).message).toContain("already in the queue");
   });
 
+  it("says that a job which failed or was cancelled will run again", async () => {
+    const { methods } = stand({ jobs: () => new Response(JSON.stringify({ result: "retried", Status: "pending" }), { status: 200 }) });
+    const answer = await methods.startJob(true, "a", { jobId: "j1" });
+    expect(answer).toMatchObject({ accepted: true });
+    expect(answer.message).toContain("a robot will run it");
+  });
+
+  it("does not accept a job that already ran to the end", async () => {
+    const { methods } = stand({ jobs: () => new Response(JSON.stringify({ result: "duplicate", Status: "done" }), { status: 200 }) });
+    expect(await methods.startJob(true, "a", { jobId: "j1" })).toMatchObject({ accepted: false, code: "dispatcher_refused" });
+  });
+
   it("is refused for a session that is not the administrator's, before anything is asked", async () => {
     const { calls, methods } = stand();
     expect(await methods.startJob(false, "viewer", { jobId: "j1" })).toMatchObject({ accepted: false, code: "not_admin" });

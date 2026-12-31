@@ -158,6 +158,8 @@ export function startRobotPolling(options: RobotPollerOptions): () => void {
     try {
       if (!sessionToken && hasAccount) await login();
       const settings = await getJson("/api/settings");
+      // an answer without the list is not an empty swarm: taking it for one would delete every robot node
+      if (!Array.isArray((settings as { controllers?: unknown } | null)?.controllers)) throw new Error("the settings answer has no list of controllers");
       let liveness: Map<string, string> | undefined;
       if (options.useLiveness) {
         // a robot is online only on the word of the server; a report that cannot be read leaves every robot not online (the catch below)

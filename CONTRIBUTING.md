@@ -3,7 +3,7 @@
 We welcome contributions to the OPC-UA modeling module of the HYDRA-UMC ecosystem.
 
 ## Technology Stack
-- **Language**: TypeScript / Node.js (v18+).
+- **Language**: TypeScript / Node.js (v22.13+).
 - **OPC-UA Stack**: [`node-opcua`](https://www.npmjs.com/package/node-opcua) — the same library UAExpert/Ignition-class clients speak to.
 - **Build**: esbuild (`npm run build`, `--packages=external`), run with `tsx` in dev mode.
 - **Tests**: Vitest, connecting a real `OPCUAClient` against a real `OPCUAServer` over the real binary protocol — see `tests/server.test.ts` and `tests/security.test.ts`.
