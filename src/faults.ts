@@ -89,7 +89,7 @@ export function installFaultAlarms(addressSpace: any, namespace: any, source: an
   source.setEventNotifier(1);
   addressSpace.rootFolder.objects.server.addReference({ referenceType: "HasEventSource", nodeId: source.nodeId });
   const make = (name: string) => {
-    const state = { active: false };
+    const state = { active: false, shown: "" };
     const input = namespace.addVariable({
       componentOf: source,
       browseName: `${name}Active`,
@@ -116,9 +116,20 @@ export function installFaultAlarms(addressSpace: any, namespace: any, source: an
   const mcu = make("Mcu");
   const urtc = make("Urtc");
   // An alarm the administrator has disabled refuses a new condition: it is left as it is until it is enabled again.
-  const set = (target: { alarm: any; state: { active: boolean } }, group: GroupState, quality: any) => {
-    if (!target.alarm.getEnabledState()) return;
-    target.alarm.raiseNewCondition({ message: group.message, severity: group.severity, quality, retain: group.active });
+  // A new condition is a new event with a new id: it is raised only when something a client sees has changed.
+  const raise = (target: { alarm: any; state: { shown: string } }, message: string, severity: number, quality: any, retain: boolean) => {
+    const condition = { message, severity: Math.max(1, severity), quality, retain };
+    const shown = JSON.stringify([condition.message, condition.severity, quality.value, retain]);
+    if (shown === target.state.shown) return;
+    target.alarm.raiseNewCondition(condition);
+    target.state.shown = shown;
+  };
+  const set = (target: { alarm: any; state: { active: boolean; shown: string } }, group: GroupState, quality: any) => {
+    if (!target.alarm.getEnabledState()) {
+      target.state.shown = ""; // raised again once it is enabled
+      return;
+    }
+    raise(target, group.message, group.severity, quality, group.active);
     if (group.active && !target.state.active) {
       target.state.active = true;
       target.alarm.activateAlarm();
@@ -134,8 +145,11 @@ export function installFaultAlarms(addressSpace: any, namespace: any, source: an
         // unreadable: the state stays, the quality says it is the last one that was usable
         const quality = StatusCodes.UncertainLastUsableValue;
         for (const target of [mcu, urtc]) {
-          if (!target.alarm.getEnabledState()) continue;
-          target.alarm.raiseNewCondition({ message: "the fault feed cannot be read; the state shown is the last one", severity: target.state.active ? 800 : 100, quality, retain: target.state.active });
+          if (!target.alarm.getEnabledState()) {
+            target.state.shown = "";
+            continue;
+          }
+          raise(target, "the fault feed cannot be read; the state shown is the last one", target.state.active ? 800 : 100, quality, target.state.active);
         }
         return;
       }

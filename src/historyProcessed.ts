@@ -63,21 +63,26 @@ export interface IntervalPlan {
  */
 export function planIntervals(startMs: number, endMs: number, intervalMs: number, maxIntervals: number): IntervalPlan | StatusCode {
   if (!Number.isFinite(startMs) || !Number.isFinite(endMs) || startMs === endMs) return StatusCodes.BadInvalidArgument;
-  if (!Number.isFinite(intervalMs) || intervalMs < 0) return StatusCodes.BadInvalidArgument;
+  // 0 is the whole window; anything else is at least one millisecond, the resolution of a point
+  if (!Number.isFinite(intervalMs) || intervalMs < 0 || (intervalMs > 0 && intervalMs < 1)) return StatusCodes.BadInvalidArgument;
   const reverse = endMs < startMs;
   const early = Math.min(startMs, endMs);
   const late = Math.max(startMs, endMs);
   const step = intervalMs === 0 ? late - early : intervalMs;
-  if (Math.ceil((late - early) / step) > maxIntervals) return StatusCodes.BadResponseTooLarge;
+  const count = Math.ceil((late - early) / step);
+  if (count > maxIntervals) return StatusCodes.BadResponseTooLarge;
   const intervals: Interval[] = [];
   if (!reverse) {
-    for (let low = early; low < late; low += step) {
+    // each boundary comes from its index: adding the step again and again may not move a large number
+    for (let i = 0; i < count; i++) {
+      const low = early + i * step;
       const high = Math.min(low + step, late);
       intervals.push({ low, high, stamp: low, partial: high < low + step });
     }
     return { reverse, intervals, fromMs: early, beforeMs: late };
   }
-  for (let high = late; high > early; high -= step) {
+  for (let i = 0; i < count; i++) {
+    const high = late - i * step;
     const low = Math.max(high - step, early);
     intervals.push({ low, high, stamp: high, partial: low > high - step });
   }
@@ -124,9 +129,9 @@ export function computeAggregate(kind: AggregateKind, points: HistoryPoint[], in
     case "average":
       return { value: values.reduce((sum, v) => sum + v, 0) / values.length, status };
     case "minimum":
-      return { value: Math.min(...values), status };
+      return { value: values.reduce((low, v) => (v < low ? v : low)), status };
     default:
-      return { value: Math.max(...values), status };
+      return { value: values.reduce((high, v) => (v > high ? v : high)), status };
   }
 }
 
