@@ -92,6 +92,15 @@ export function readOnlyRolePermissions(allowAnonymous: boolean, history?: { ano
   }));
 }
 
+/** What a node of this namespace gets when it names no permissions: read and events for everybody allowed in, Call for the administrator only. */
+export function defaultRolePermissions(allowAnonymous: boolean): ReturnType<typeof readOnlyRolePermissions> {
+  const admin = makeRoles("ConfigureAdmin")[0].toString();
+  return readOnlyRolePermissions(allowAnonymous).map((entry) => ({
+    roleId: entry.roleId,
+    permissions: entry.permissions | PermissionType.ReceiveEvents | (entry.roleId.toString() === admin ? PermissionType.Call : 0),
+  }));
+}
+
 export interface BuildOptions {
   /** The history configuration; by default it comes from the environment (off unless HYDRA_UMC_OPCUA_HISTORY=1). */
   history?: HistoryConfig | null;
@@ -360,6 +369,9 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
   // (index 1) keeps the URI node-opcua gives it, which is what a client expects index 1 to be. A client that still asks for
   // `ns=1;s=NAME` is answered with the node of the same name while the alias is on (see legacyAlias.ts).
   const namespace = addressSpace.registerNamespace(NAMESPACE_URI);
+  // A node that names no permissions of its own would grant every one, Call and Write included: this is what the rest get (the alarms and their
+  // methods, the properties the library adds to a node). Only the administrator may call one of those methods.
+  namespace.setDefaultRolePermissions(defaultRolePermissions(allowAnonymous));
   installLegacyNamespaceAlias(server, namespace.index, options.legacyNamespaceAlias ?? legacyAliasFromEnv());
 
   // Placeholder address space: one HydraNode object exposing a few
@@ -685,6 +697,8 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
       const method = namespace.addMethod(hydraNode, {
         browseName,
         nodeId: `s=HydraNode_1.${browseName}`,
+        // Callable by every session: the handler itself refuses all but the administrator and records who tried.
+        rolePermissions: rolePermissions.map((entry) => ({ roleId: entry.roleId, permissions: entry.permissions | PermissionType.Call })),
         inputArguments,
         outputArguments: [
           { name: "Accepted", dataType: DataType.Boolean, description: "true when the order was passed on" },

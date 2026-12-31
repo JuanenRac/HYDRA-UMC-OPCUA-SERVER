@@ -115,7 +115,9 @@ export function installFaultAlarms(addressSpace: any, namespace: any, source: an
   };
   const mcu = make("Mcu");
   const urtc = make("Urtc");
+  // An alarm the administrator has disabled refuses a new condition: it is left as it is until it is enabled again.
   const set = (target: { alarm: any; state: { active: boolean } }, group: GroupState, quality: any) => {
+    if (!target.alarm.getEnabledState()) return;
     target.alarm.raiseNewCondition({ message: group.message, severity: group.severity, quality, retain: group.active });
     if (group.active && !target.state.active) {
       target.state.active = true;
@@ -131,8 +133,10 @@ export function installFaultAlarms(addressSpace: any, namespace: any, source: an
       if (summary === null) {
         // unreadable: the state stays, the quality says it is the last one that was usable
         const quality = StatusCodes.UncertainLastUsableValue;
-        mcu.alarm.raiseNewCondition({ message: "the fault feed cannot be read; the state shown is the last one", severity: mcu.state.active ? 800 : 100, quality, retain: mcu.state.active });
-        urtc.alarm.raiseNewCondition({ message: "the fault feed cannot be read; the state shown is the last one", severity: urtc.state.active ? 800 : 100, quality, retain: urtc.state.active });
+        for (const target of [mcu, urtc]) {
+          if (!target.alarm.getEnabledState()) continue;
+          target.alarm.raiseNewCondition({ message: "the fault feed cannot be read; the state shown is the last one", severity: target.state.active ? 800 : 100, quality, retain: target.state.active });
+        }
         return;
       }
       set(mcu, summary.mcu, StatusCodes.Good);
@@ -239,7 +243,12 @@ export function startFaultPolling(source: FaultSource, target: Pick<FaultAlarms,
       target.apply(summarizeFaults(source.server ? serverFaultsAsFeed(body) : body));
     } catch (error) {
       console.warn(`[HYDRA-UMC-OPCUA-SERVER] fault feed unavailable: ${error instanceof Error ? error.message : String(error)}`);
-      target.apply(null);
+      try {
+        target.apply(null);
+      } catch (failure) {
+        // nothing may leave this poll as a rejected promise: it would end the server
+        console.warn(`[HYDRA-UMC-OPCUA-SERVER] the fault alarms could not be updated: ${failure instanceof Error ? failure.message : String(failure)}`);
+      }
     } finally {
       busy = false;
     }
