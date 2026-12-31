@@ -484,7 +484,7 @@ export async function buildAddressSpaceServer(port: number = resolveListenPortOf
     value: {
       // A count of 0 is only Good when the list it was counted from is: unknown before the first one, the last usable one while it is stale.
       timestamped_get: () =>
-        !rosterSeen
+        !rosterSeen && state.activeRobotCount === 0
           ? new DataValue({ value: new Variant({ dataType: DataType.Null }), statusCode: StatusCodes.BadWaitingForInitialData })
           : new DataValue({
               value: new Variant({ dataType: DataType.UInt32, value: state.activeRobotCount }),
