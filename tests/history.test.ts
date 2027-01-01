@@ -140,11 +140,12 @@ describe("HistoryRead over the real protocol", () => {
     allowAnonymous: false,
   });
 
-  const shared = config();
+  let shared: HistoryConfig;
   beforeAll(async () => {
     await new Promise<void>((resolve) => lake.server.listen(0, "127.0.0.1", resolve));
     process.env.OPCUA_ADMIN_USERNAME = "admin";
     process.env.OPCUA_ADMIN_PASSWORD = "history-pass-1234";
+    shared = config();
     const built = await buildAddressSpaceServer(0, { history: shared });
     server = built.server;
     endpoint = server.getEndpointUrl();
