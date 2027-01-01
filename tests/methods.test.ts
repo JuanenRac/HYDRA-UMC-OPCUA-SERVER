@@ -157,6 +157,14 @@ describe("StartJob", () => {
     expect((await denied.methods.startJob(true, "a", { jobId: "j" })).message).toContain("INHIBITED");
   });
 
+  it("states no cell mode that nobody declared", async () => {
+    const { calls, methods } = stand();
+    await methods.startJob(true, "a", { jobId: "j" });
+    const asked = calls.find((c) => new URL(c.url).host === "gate.test");
+    expect(asked?.body).toBeDefined();
+    expect(asked?.body).not.toHaveProperty("cellMode");
+  });
+
   it("is refused, without asking the gate or the queue, when the global stop is engaged, cannot be read or answers something unreadable", async () => {
     const cases: Array<[() => Response | Promise<Response>, string]> = [
       [() => new Response(JSON.stringify({ engaged: true }), { status: 200 }), "estop_engaged"],

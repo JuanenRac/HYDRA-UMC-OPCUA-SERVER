@@ -11,5 +11,5 @@ We welcome contributions to the OPC-UA modeling module of the HYDRA-UMC ecosyste
 ## Guidelines
 1. **Information Model Integrity**: Prefer explicit string NodeIds (`s=HydraNode_1...`) over node-opcua's auto-assigned numeric ones — a new DataItem must never silently renumber an existing one.
 2. **Deterministic Modeling**: Keep the namespace URI and existing NodeIds stable across releases so an industrial client's hardcoded paths never break.
-3. **Write Authorization**: Any variable a client can write needs a real per-session `isUserWritable(context)` check (see `MaintenanceMode`/`SwarmOnline` in `src/server.ts`) — never a static access-level flag.
+3. **Nothing is writable**: every variable is read-only for every session, the library-made properties included. A new node must carry the role permissions (see `src/server.ts`).
 4. **Testing**: New behavior needs a real protocol-level test (a real `OPCUAClient` session against a real `OPCUAServer`), in the same style as the existing suite — not a mock of the transport.

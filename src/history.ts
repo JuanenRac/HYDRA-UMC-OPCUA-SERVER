@@ -199,7 +199,8 @@ export async function fetchHistory(config: HistoryConfig, series: SeriesRef, que
     cursor = body.nextCursor;
     more = true;
   }
-  return { points, before, after, truncated: more && points.length >= wanted && query.limit === 0 };
+  // cut by the server limit: the caller asked for everything, or for more than the limit allows
+  return { points, before, after, truncated: more && points.length >= config.maxPoints && (query.limit === 0 || query.limit > config.maxPoints) };
 }
 
 /** The value a stored number has in the data type of a variable. */

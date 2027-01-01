@@ -43,6 +43,8 @@ export interface MethodsConfig {
   /** The fleet's global stop (GET <url>/estop of HYDRA-UMC-ORCHESTRATOR): read before every call; this server attests nothing it has not read. */
   estop: ServiceRef;
   timeoutMs: number;
+  /** The mode of the cell as the operator declares it (HYDRA_UMC_OPCUA_CELL_MODE); unset, none is sent and the gate decides without one. */
+  cellMode?: string;
 }
 
 export type MethodCode = "ok" | "bad_arguments" | "not_admin" | "audit_unavailable" | "gate_denied" | "gate_unavailable" | "estop_engaged" | "estop_unreadable" | "dispatcher_refused" | "dispatcher_unavailable";
@@ -86,6 +88,7 @@ export function methodsConfigFromEnv(env: NodeJS.ProcessEnv = process.env, read:
     audit: service(env, "AUDIT", true, read),
     estop: service(env, "ESTOP", true, read),
     timeoutMs: Number.isInteger(timeout) && timeout >= 200 && timeout <= 30_000 ? timeout : 3000,
+    ...(env.HYDRA_UMC_OPCUA_CELL_MODE?.trim() ? { cellMode: env.HYDRA_UMC_OPCUA_CELL_MODE.trim() } : {}),
   };
 }
 
@@ -182,7 +185,8 @@ export class JobMethods {
         // This server cannot read a machine: it says so, and the answer carries observed:false.
         allowUnobserved: true,
         grantedPermissions: [capability === "startJob" ? "opcua.job.start" : "opcua.job.abort"],
-        cellMode: "operational",
+        // this server cannot read the mode of the cell: only what the operator declared is passed on
+        ...(this.config.cellMode ? { cellMode: this.config.cellMode } : {}),
         humanConfirmed: false,
         // The only gate attested is the one read just above; no cell state is stated (the gate service must read it).
         satisfiedSafetyGates: ["cell.estop.clear"],
