@@ -28,7 +28,7 @@
 // =============================================================================
 
 import { readFileSync } from "node:fs";
-import { DataType, DataValue, HistoryReadResult, ReadProcessedDetails, StatusCodes, Variant } from "node-opcua";
+import { DataType, DataValue, HistoryReadResult, ReadProcessedDetails, ReadRawModifiedDetails, StatusCodes, Variant } from "node-opcua";
 import { apiUrl, readJsonCapped } from "./robotSource.js";
 import { DEFAULT_MAX_INTERVALS, MAX_INTERVALS_LIMIT, readProcessed } from "./historyProcessed.js";
 import { parseEventsMap, type EventRule } from "./historyEvents.js";
@@ -266,6 +266,8 @@ export function installHistory(variable: any, config: HistoryConfig, series: Ser
   variable.addressSpace.installHistoricalDataNode(variable, { maxOnlineValues: 1 });
   // The library answers "access denied" to a session without the permission and then goes on reading anyway; stop after the refusal.
   const libraryRead = variable._historyRead;
+  // the reads of the raw history that the server limit cut short (each one has its own copy of the details)
+  const cut = new WeakSet<object>();
   variable._historyRead = function (this: any, context: unknown, details: unknown, indexRange: unknown, encoding: unknown, continuation: unknown, callback: (e: Error | null, r?: unknown) => void): void {
     if (!this.canUserReadHistory(context)) {
       callback(null, new HistoryReadResult({ statusCode: StatusCodes.BadUserAccessDenied }));
@@ -275,6 +277,14 @@ export function installHistory(variable: any, config: HistoryConfig, series: Ser
       readProcessed(config, series, details).then(
         (result) => callback(null, result),
         (error: unknown) => callback(error instanceof Error ? error : new Error(String(error))),
+      );
+      return;
+    }
+    if (details instanceof ReadRawModifiedDetails) {
+      const own: object = Object.assign(Object.create(Object.getPrototypeOf(details)), details);
+      libraryRead.call(this, context, own, indexRange, encoding, continuation, (error: Error | null, result?: unknown) =>
+        // part of the data is not the data: refuse, as the processed and event reads do
+        cut.has(own) ? callback(null, new HistoryReadResult({ statusCode: StatusCodes.BadResponseTooLarge })) : callback(error, result),
       );
       return;
     }
@@ -292,7 +302,8 @@ export function installHistory(variable: any, config: HistoryConfig, series: Ser
     fetchHistory(config, series, query).then(
       (result) => {
         if (result.truncated) {
-          console.warn(`[HYDRA-UMC-OPCUA-SERVER] a history read of ${series.sourceId}/${series.kind}/${series.field} was cut at ${config.maxPoints} points`);
+          cut.add(details);
+          console.warn(`[HYDRA-UMC-OPCUA-SERVER] a history read of ${series.sourceId}/${series.kind}/${series.field} needs more than ${config.maxPoints} points and was refused`);
         }
         let values = result.points.map((p) => dataValueOf(p, dataType));
         if (reverseDataValue) values = values.reverse();
