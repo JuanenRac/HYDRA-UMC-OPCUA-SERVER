@@ -10,6 +10,7 @@ All notable changes to this project are documented here.
 
 ### Fixed
 
+- The README (eight languages) says that `AbortJob` asks neither the emergency stop nor the gate, and that a data-change subscription is tested.
 - A history read cut by `HYDRA_UMC_OPCUA_HISTORY_MAX_POINTS` is refused with `BadResponseTooLarge` instead of arriving as complete.
 - The documents no longer describe writable nodes or `ns=1` identifiers.
 
