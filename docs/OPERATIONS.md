@@ -46,8 +46,8 @@ systemd, Docker or the shell. Never commit credentials.
   `Basic256Sha256`, `Aes128_Sha256_RsaOaep` and `Aes256_Sha256_RsaPss`.
   `None` exists only when `OPCUA_ALLOW_INSECURE=1`, prints a warning, and is
   meant for a local smoke test - never for a real deployment.
-- **Anonymous is read-only.** Every client that does not log in is
-  `anonymous` and can browse and read.
+- **Anonymous sessions are refused** unless `OPCUA_ALLOW_ANONYMOUS=1`; with it
+  they can browse and read, nothing else.
 - **Nothing is writable.** Every variable is read-only for every session,
   the administrator's included: nothing a client wrote ever reached
   HYDRA-UMC-SERVER, so a writable flag only gave a false sense of control. The
@@ -58,10 +58,8 @@ systemd, Docker or the shell. Never commit credentials.
   `OPCUA_LOGIN_MAX_FAILURES` failures in a minute every login is refused until
   that minute passes (an attacker can therefore also keep the administrator out
   for as long as the attack lasts).
-- **No dangerous writes are published.** The only writable nodes are those
-  two Booleans, and writing them changes a value held in this process only: it
-  is not sent to HYDRA-UMC-SERVER and does not inhibit any robot or job. There
-  is no actuator, setpoint or command node.
+- **No actuator, setpoint or command node.** No variable sends anything to a
+  machine; the two job methods are off unless `HYDRA_UMC_OPCUA_METHODS=1`.
 
 - **Quality of the robot `Online` variables.** `Robot_<id>.Online` is read with a
   `Good` status and, as source timestamp, the time the roster was last read. While
@@ -147,7 +145,7 @@ running container.
 | Client cannot connect | Certificate not trusted on one side, or a security mode/policy the client does not support |
 | Client cannot connect, certificate in `PKI/rejected/` | Trust it: move it to `PKI/trusted/certs/` (or `OPCUA_AUTO_ACCEPT=1` in a lab) |
 | Login refused | `OPCUA_ADMIN_*` not set, wrong credentials, or too many failed logins in the last minute |
-| Write refused | Session is anonymous or certificate-based, not the administrator's user name and password |
+| Write refused | Expected: every variable is read-only for every session |
 | `PORT must be an integer` at startup | Invalid `PORT` value |
 
 ## Information model and roles
@@ -252,6 +250,7 @@ Off unless `HYDRA_UMC_OPCUA_METHODS=1`. The two methods are on the object `Hydra
 | `HYDRA_UMC_OPCUA_JOBS_URL`, `_JOBS_TOKEN` or `_JOBS_TOKEN_FILE` | HYDRA-UMC-JOB-DISPATCHER (the token may be empty for a dispatcher on loopback). |
 | `HYDRA_UMC_OPCUA_AUDIT_URL`, `_AUDIT_TOKEN` or `_AUDIT_TOKEN_FILE` | The HYDRA-UMC-DATALAKE that keeps the audit trail: `sourceId` `opcua:<administrator>`, `kind` `method.StartJob` or `method.AbortJob`, the fields `job:<id>` and `phase.<order, ok or the reason of the refusal>`. |
 | `HYDRA_UMC_OPCUA_ESTOP_URL`, `_ESTOP_TOKEN` or `_ESTOP_TOKEN_FILE` | The service that answers `GET /estop` with `{"engaged": false}` while the global stop is clear (HYDRA-UMC-ORCHESTRATOR). It is read before every call; an engaged stop, no answer or an unreadable answer refuses the call with `estop_engaged` or `estop_unreadable` and neither the gate nor the queue is asked. The server no longer states a cell state to the gate: the gate service must read the cell itself. |
+| `HYDRA_UMC_OPCUA_CELL_MODE` | The mode of the cell as you declare it, sent to the gate as `cellMode` (unset by default: none is sent). The server cannot read it. The manifest of `startJob` requires `operational`, so without it the gate refuses `StartJob`. Only set it if your procedures keep it true. |
 | `HYDRA_UMC_OPCUA_METHOD_TIMEOUT_MS` | How long each of those services may take (200 to 30000, default 3000). |
 
 This server cannot read a machine, so it tells the gate that the machine state is not observed (`allowUnobserved`); the answer of the gate says so, and the state of the cell is read by the gate service itself when it is started with a cell-state provider. A job that is already on a robot cannot be withdrawn by the queue: only the report of the robot ends it.

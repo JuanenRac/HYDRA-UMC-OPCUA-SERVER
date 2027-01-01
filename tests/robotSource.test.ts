@@ -84,6 +84,17 @@ describe("startRobotPolling", () => {
     expect(seen.at(-1)).toEqual([{ id: 1, name: "Arm", online: false }]);
   });
 
+  it("does not take a settings answer without the list of controllers for an empty swarm", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const fetchImpl = (async () => new Response(JSON.stringify({}), { status: 200 })) as unknown as typeof fetch;
+    const status: boolean[] = [];
+    const seen: RobotSnapshot[][] = [];
+    const stop = startRobotPolling({ url: "http://host:3000", token: "t", intervalMs: 60_000, setRobots: (r) => seen.push(r), onSourceStatus: (s) => status.push(s), fetchImpl });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    stop();
+    expect(status).toEqual([false]);
+  });
+
   it("never reports a robot online when the source was never readable", async () => {
     const seen: RobotSnapshot[][] = [];
     vi.spyOn(console, "warn").mockImplementation(() => undefined);

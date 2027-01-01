@@ -73,15 +73,14 @@ GPL-3.0-or-later - see LICENSE
 
 Ignition、Siemens TIA Portal、Rockwell FactoryTalk のような産業用
 自動化ソフトウェアが、標準の PLC タグであるかのようにロボット変数を
-参照、読み取り、書き込みできるようにします。
+参照、読み取りできるようにします。
 
 ### 主な機能：
 * 🛠️ **動的な情報モデリング：** アクティブなロボットと工具に基づいて OPC-UA ツリーを自動生成します。
 * 🔄 **ロボット一覧と 2 つのフラグ：** ロボット一覧（`Name` と `Online` を持つ `Robot_<id>` オブジェクト）は読み取り専用です。`SwarmOnline` と `MaintenanceMode` も読み取り専用です（書き込みはシステムの他の部分に効果がないため拒否されます）。`SwarmOnline` は、一覧の取得が一度完了するまで `BadWaitingForInitialData` です。関節やエフェクターを制御するノードはありません。
-* 🧭 **型付きモデル、ロール、ライブ信号:** セルは `HydraCellType`、各ロボットは `Objects/Robots` フォルダー下の `HydraRobotType` です(名前空間 1 の NodeId は変わりません。モデルはファイル `nodeset/HydraUmc.NodeSet2.xml` で、テストがコードと同一に保ちます)。`Online` はオペレーター画面のスイッチにすぎません。`Live` はロボットが `HYDRA_UMC_OPCUA_LIVE_WINDOW_MS` 以内に HYDRA-UMC-SERVER へパッチを送ったかどうか、`LastUpdate` はその時刻を示し、`HYDRA_UMC_OPCUA_SOURCE=stream`(ポーリングの代わりに WebSocket)が必要で、それ以外は `BadWaitingForInitialData` です。セッションは OPC UA のロールを持ちます。匿名は `Anonymous`、閲覧者は `Observer`、管理者はさらに `ConfigureAdmin` で、書き込めるロールはありません。*(node-opcua のクライアントで試験済み、SCADA では未検証)*
+* 🧭 **型付きモデル、ロール、ライブ信号:** セルは `HydraCellType`、各ロボットは `Objects/Robots` フォルダー下の `HydraRobotType` です(名前空間 2 の NodeId は変わりません。モデルはファイル `nodeset/HydraUmc.NodeSet2.xml` で、テストがコードと同一に保ちます)。`Online` はオペレーター画面のスイッチにすぎません。`Live` はロボットが `HYDRA_UMC_OPCUA_LIVE_WINDOW_MS` 以内に HYDRA-UMC-SERVER へパッチを送ったかどうか、`LastUpdate` はその時刻を示し、`HYDRA_UMC_OPCUA_SOURCE=stream`(ポーリングの代わりに WebSocket)が必要で、それ以外は `BadWaitingForInitialData` です。セッションは OPC UA のロールを持ちます。匿名は `Anonymous`、閲覧者は `Observer`、管理者はさらに `ConfigureAdmin` で、書き込めるロールはありません。*(node-opcua のクライアントで試験済み、SCADA では未検証)*
 * 🫀 **稼働状況レポートに基づくオンライン（既定ではオフ）：** `HYDRA_UMC_OPCUA_LIVENESS=1`（ポーリングモード）では、`Online` は設定の `online` スイッチがオンであるだけでは真にならず、サーバーの `GET /api/robots/liveness` が `live` と言っている間だけ真になります。`stale`、`unknown`、載っていないロボット、読み取れないレポートはオンラインではありません。*（実装済み、シミュレートしたサーバーに対してテスト済み）*
 * 🔖 **バージョン管理された名前空間と安定した NodeId：** 実際の明示的な名前空間 URI と、明示的な文字列 NodeId——アドレス空間の更新によって、クライアントが依存するパスが密かに変わることはありません。*(実装済み)*
-* 🔐 **セッションごとの書き込み認可：** 匿名セッションと認証済みセッションを区別する、実際の動的なチェック——すべてのクライアントがデフォルトで書き込みアクセス権を得られるわけではありません。*(実装済み)*
 * 📡 **サブスクリプションサポート：** OPC-UA のパブリッシュ・サブスクライブ機構を用いた高効率なデータ更新。*（エンドツーエンドでテスト済み：実際のサブスクリプションがデータ変更通知を届ける）*
 * 🩺 **運用(すべて任意):** `OPCUA_HEALTH_PORT` は別のリスナーを起動します(`OPCUA_HEALTH_HOST` で変えない限りループバックのみ)。`GET /health` と `GET /metrics`(セッション、サブスクリプション、ログイン失敗、ロボット、一覧を読めるか)を提供します。一覧を読めない間、ロボットの `Online` 変数は単なる `false` ではなく Uncertain 品質の `false` になります。`OPCUA_VIEWER_USERNAME`/`OPCUA_VIEWER_PASSWORD` は読み取り専用アカウントを追加し、匿名セッションは `OPCUA_ALLOW_ANONYMOUS=1` でない限り拒否します。一覧の設定はエコシステム共通の `HYDRA_UMC_SERVER_*` の名前も受け付けます。すべて既定では無効または変更なしです。 *(実装済み)*
 * 🛡️ **暗号化：** すべての実際のセッションで Signed または Signed+Encrypted（Basic256Sha256、Aes128_Sha256_RsaOaep、または Aes256_Sha256_RsaPss）が必須です - 暗号化されていない `SecurityPolicy.None` 接続は単に非推奨なのではなく、実際に拒否されます。
@@ -121,7 +120,6 @@ flowchart LR
 * **node-opcua が自動割り当てする数値ではなく、明示的な文字列 NodeId を使う理由。** 数値 NodeId は作成順に割り当てられます——コード内で既存の DataItem の前に新しい DataItem を挿入すると、既存のものが黙って番号を振り直され、古い番号をハードコードしていた産業用クライアントが壊れてしまいます。`s=HydraNode_1.SwarmOnline` のような明示的な NodeId は、アドレス空間のコードの形が変わったというだけの理由でクライアントの足元で変化することは決してありません。
 * **`SpindleTemp` が、他の変数が使うよりシンプルな `get()` ではなく `timestamped_get` を使う理由。** `get()` は読み取りのたびに自動的に現在時刻を付与します——ライブな値には適していますが、ゆっくりと変化する値（主軸はポーリングの間に再加熱されたりしません）には不正確です。`timestamped_get` は、値が実際に最後に変化した時刻を追跡する明示的な `sourceTimestamp` を持つ、本物の `DataValue` を返します。これは OPC-UA のヒストリアンが依存する本来のセマンティクスです。
 * **`SpindleTemp` の実際のソースが切断されたときに起こること。** 最後の実際の値は引き続き提供され続けます——隠されることも、リセットされることもありません——しかしその `statusCode` は `Good` から node-opcua 自身の本物の標準 OPC-UA ステータスコードである `UncertainLastUsableValue`(「この値を更新していたものが更新を停止した」)に低下し、`sourceTimestamp` は「今」ではなく実際に最後に観測された瞬間を指し続けます。正しく認証・暗号化されたセッションであっても、これは変わりません——それが認証するのはクライアントであって、データの鮮度ではありません。
-* **書き込み認可が静的なアクセスレベルフラグではなく、セッションごと（`isUserWritable`）である理由。** 静的な `userAccessLevel` は、あるクライアントのセッションを別のクライアントのセッションと区別できません——どの接続に対しても同じ値だからです。変数ノード上で `isUserWritable(context)` をオーバーライドすることは、実際にセッションごとに変化するチェックのための node-opcua 自身が文書化した仕組みであり、2 つの異なる実際のクライアント ID でテストできるほど本物です。
 
 意図的に後回しにしたものとその理由:ロボットごとの動的なアドレス空間ツリー(現状は起動時に一度だけ構築される静的なツリーで、後から追加したロボットを表示するには再起動が必要)、ロードマップの Pub/Sub 項目(まだ未実装 - 依存するクライアントはまだない)。
 

@@ -14,9 +14,8 @@ to make sense on its own - this is the one place the full list lives.
    src/server.ts builds one HydraNode object with a handful of variables
    (SwarmOnline, ActiveRobotCount, SpindleTemp, MaintenanceMode) and, with
    HYDRA_SERVER_URL set, one Robot_<id> object per robot of the roster that
-   HYDRA-UMC-SERVER reports (Name and Online). Still missing: objects for
-   tools, typed objects (ObjectTypes / the OPC UA Robotics companion) and a
-   liveness signal better than the `online` flag of the operator interface.
+   HYDRA-UMC-SERVER reports. Typed objects, alarms and a liveness signal are
+   done. Still missing: objects for tools and the OPC UA Robotics companion.
 
 2. RESOLVED - SecurityPolicy.None was a real, exposed default, not just untested
    ------------------------------------------------------------------------------

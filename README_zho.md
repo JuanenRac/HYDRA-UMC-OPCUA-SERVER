@@ -71,16 +71,15 @@ GPL-3.0-or-later - see LICENSE
 HydraState（JSON）转换为一个结构化的、可发现的 OPC-UA 地址空间。
 
 它使工业自动化软件（如 Ignition、Siemens TIA Portal 或 Rockwell
-FactoryTalk）能够浏览、读取和写入机器人变量，就像它们是标准的 PLC
+FactoryTalk）能够浏览和读取机器人变量，就像它们是标准的 PLC
 标签一样。
 
 ### 关键特性：
 * 🛠️ **动态信息建模：** 根据活跃的机器人和工具自动生成 OPC-UA 树。
 * 🔄 **机器人列表与两个标志：** 机器人列表（带有 `Name` 和 `Online` 的 `Robot_<id>` 对象）是只读的；`SwarmOnline` 和 `MaintenanceMode` 也是只读的（写入对系统其余部分没有效果，因此被拒绝）；在列表轮询第一次读取成功之前，`SwarmOnline` 为 `BadWaitingForInitialData`。没有任何节点控制关节或执行器。
-* 🧭 **带类型的模型、角色和实时信号:** 单元是 `HydraCellType`,每个机器人是 `Objects/Robots` 文件夹下的 `HydraRobotType`(命名空间 1 中的 NodeId 不变;模型就是文件 `nodeset/HydraUmc.NodeSet2.xml`,由测试保证与代码一致)。`Online` 只是操作员界面的开关;`Live` 表示机器人是否在 `HYDRA_UMC_OPCUA_LIVE_WINDOW_MS` 内向 HYDRA-UMC-SERVER 发送过补丁,`LastUpdate` 表示时间,这需要 `HYDRA_UMC_OPCUA_SOURCE=stream`(用 WebSocket 代替轮询),否则为 `BadWaitingForInitialData`。会话带有 OPC UA 角色:匿名是 `Anonymous`,查看者是 `Observer`,管理员还有 `ConfigureAdmin`;没有任何角色可以写入。*(已用 node-opcua 客户端试过,从未在 SCADA 上验证)*
+* 🧭 **带类型的模型、角色和实时信号:** 单元是 `HydraCellType`,每个机器人是 `Objects/Robots` 文件夹下的 `HydraRobotType`(命名空间 2 中的 NodeId 不变;模型就是文件 `nodeset/HydraUmc.NodeSet2.xml`,由测试保证与代码一致)。`Online` 只是操作员界面的开关;`Live` 表示机器人是否在 `HYDRA_UMC_OPCUA_LIVE_WINDOW_MS` 内向 HYDRA-UMC-SERVER 发送过补丁,`LastUpdate` 表示时间,这需要 `HYDRA_UMC_OPCUA_SOURCE=stream`(用 WebSocket 代替轮询),否则为 `BadWaitingForInitialData`。会话带有 OPC UA 角色:匿名是 `Anonymous`,查看者是 `Observer`,管理员还有 `ConfigureAdmin`;没有任何角色可以写入。*(已用 node-opcua 客户端试过,从未在 SCADA 上验证)*
 * 🫀 **按存活报告判定在线（默认关闭）：** 设置 `HYDRA_UMC_OPCUA_LIVENESS=1`（轮询模式）后，`Online` 只有在服务器的 `GET /api/robots/liveness` 报告 `live` 时才为真，设置里的 `online` 开关打开并不算数；`stale`、`unknown`、未列出的机器人以及无法读取的报告都不算在线。*（已实现，已对模拟服务器测试）*
 * 🔖 **版本化命名空间与稳定的 NodeId：** 真实、明确的命名空间 URI，以及明确的字符串 NodeId——地址空间的更新不会悄悄改变客户端所依赖的路径。*(已实现)*
-* 🔐 **按会话的写入授权：** 真实、动态的检查，区分匿名会话与已认证会话——并非每个客户端默认都能获得写入权限。*(已实现)*
 * 📡 **订阅支持：** 使用 OPC-UA 发布-订阅机制实现高效的数据更新。*（已端到端测试：真实订阅会送达数据变更通知）*
 * 🩺 **运维（均为可选）：** `OPCUA_HEALTH_PORT` 启动一个独立的监听器（除非 `OPCUA_HEALTH_HOST` 另有指定，否则仅回环），提供 `GET /health` 与 `GET /metrics`（会话、订阅、登录失败、机器人、能否读取名册）；在无法读取名册期间，机器人的 `Online` 变量为 `false` 且质量为 Uncertain，而不是单纯的 `false`；`OPCUA_VIEWER_USERNAME`/`OPCUA_VIEWER_PASSWORD` 增加只读账户，匿名会话默认被拒绝，除非设置 `OPCUA_ALLOW_ANONYMOUS=1`；名册设置也接受整个生态系统通用的 `HYDRA_UMC_SERVER_*` 名称。全部默认关闭或保持不变。 *(已实现)*
 * 🛡️ **加密：** 每个真实会话都要求 Signed 或 Signed+Encrypted（Basic256Sha256、Aes128_Sha256_RsaOaep 或 Aes256_Sha256_RsaPss）——未加密的 `SecurityPolicy.None` 连接会被真正拒绝,而不仅仅是不建议使用。
@@ -120,7 +119,6 @@ flowchart LR
 * **为何使用明确的字符串 NodeId，而非 node-opcua 自动分配的数字 NodeId。** 数字 NodeId 按创建顺序分配——在代码中把新的 DataItem 插入到已有 DataItem 之前，会悄悄将其重新编号，导致任何硬编码了旧编号的工业客户端出现故障。像 `s=HydraNode_1.SwarmOnline` 这样的显式 NodeId，不会仅仅因为地址空间代码的结构发生变化，就在客户端下方发生偏移。
 * **为何 `SpindleTemp` 使用 `timestamped_get`，而不是其他变量所用的更简单的 `get()`。** `get()` 会自动为每次读取盖上当前时间戳——这对实时变化的值没有问题，但对于变化缓慢的值来说却并不诚实（主轴不会在两次轮询之间重新升温）。`timestamped_get` 返回一个真正的 `DataValue`，带有明确的 `sourceTimestamp`，追踪该值实际最后一次变化的时间，这正是 OPC-UA 历史数据库所依赖的真实语义。
 * **`SpindleTemp` 的真实数据源断开连接后会发生什么。** 最后一个真实值仍会继续提供——绝不隐藏，也绝不重置——但其 `statusCode` 会从 `Good` 降级为 node-opcua 自身真实的标准状态码 `UncertainLastUsableValue`("Whatever was updating this value has stopped doing so"，意为"原本更新该值的机制已经停止运作")，`sourceTimestamp` 也会继续指向真实的最后观测时刻，而不是"现在"。一次通过正确认证、加密的会话绝不会改变这一点——它认证的是客户端本身，而不是数据的新鲜度。
-* **为何写入授权按会话进行（`isUserWritable`），而非使用静态的访问级别标志。** 静态的 `userAccessLevel` 无法区分一个客户端的会话与另一个客户端的会话——它对每个连接都是相同的。在变量节点上重写 `isUserWritable(context)` 是 node-opcua 自身文档化的机制，用于实现一个真正按会话变化的检查，真实到足以用两个不同的真实客户端身份进行测试。
 
 有意推迟的内容及原因：按机器人划分的动态地址空间树（目前是静态的，仅在启动时构建一次——之后新增的机器人需要重启才会出现）；以及路线图中的 Pub/Sub 事项（尚未实现——目前没有客户端依赖它）。
 

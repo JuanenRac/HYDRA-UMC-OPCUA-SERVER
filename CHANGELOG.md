@@ -4,6 +4,16 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- `StartJob` no longer states that the cell is `operational`: it sends a cell mode only when `HYDRA_UMC_OPCUA_CELL_MODE` declares one. The manifest requires `operational`, so without it the gate refuses the call.
+
+### Fixed
+
+- A history read cut by `HYDRA_UMC_OPCUA_HISTORY_MAX_POINTS` is refused with `BadResponseTooLarge` instead of arriving as complete.
+- The documents no longer describe writable nodes or `ns=1` identifiers.
+
+
 ## [0.3.4] - Read-only sessions stay read-only and safer alarms
 
 ### Fixed

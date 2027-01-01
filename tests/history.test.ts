@@ -116,6 +116,10 @@ describe("fetchHistory against a stand-in data lake", () => {
     const capped = await fetchHistory(config({ maxPoints: 4 }), SERIES, { descending: true, limit: 0, bounds: false });
     expect(capped.points.map((p) => p.value)).toEqual([29, 28, 27, 26]);
     expect(capped.truncated).toBe(true);
+    const beyond = await fetchHistory(config({ maxPoints: 4 }), SERIES, { descending: false, limit: 50_000, bounds: false });
+    expect(beyond.truncated).toBe(true);
+    const asked = await fetchHistory(config({ maxPoints: 4 }), SERIES, { descending: false, limit: 4, bounds: false });
+    expect(asked.truncated).toBe(false);
   });
 
   it("reports a refusal of the data lake as an error", async () => {
@@ -136,11 +140,13 @@ describe("HistoryRead over the real protocol", () => {
     allowAnonymous: false,
   });
 
+  let shared: HistoryConfig;
   beforeAll(async () => {
     await new Promise<void>((resolve) => lake.server.listen(0, "127.0.0.1", resolve));
     process.env.OPCUA_ADMIN_USERNAME = "admin";
     process.env.OPCUA_ADMIN_PASSWORD = "history-pass-1234";
-    const built = await buildAddressSpaceServer(0, { history: config() });
+    shared = config();
+    const built = await buildAddressSpaceServer(0, { history: shared });
     server = built.server;
     endpoint = server.getEndpointUrl();
   });
@@ -189,6 +195,19 @@ describe("HistoryRead over the real protocol", () => {
     const edge = await withSession((s) => read(s, at(0), at(3), { returnBounds: true }));
     const codes = dataValues(edge).map((v) => v.statusCode);
     expect(codes[0]).toBe(StatusCodes.BadBoundNotFound);
+  });
+
+  it("refuses a read that the server limit would cut, instead of answering part of it as everything", async () => {
+
+    shared.maxPoints = 4;
+    try {
+      const result = await withSession((s) => read(s, at(0), at(10)));
+      expect(result.statusCode).toBe(StatusCodes.BadResponseTooLarge);
+      const short = await withSession((s) => read(s, at(0), at(3)));
+      expect(values(short)).toEqual([20, 21, 22]);
+    } finally {
+      shared.maxPoints = 10_000;
+    }
   });
 
   it("pages a long answer with continuation points", async () => {
