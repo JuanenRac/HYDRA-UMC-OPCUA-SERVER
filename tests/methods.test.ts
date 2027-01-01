@@ -6,7 +6,7 @@
 // StartJob and AbortJob (src/methods.ts): the order of the steps with stand-ins for the gate, the queue and the audit trail, and then the
 // methods called by a real OPC UA client against a real server.
 // =============================================================================
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { AttributeIds, DataType, MessageSecurityMode, OPCUAClient, SecurityPolicy, UserTokenType, Variant } from "node-opcua";
 import type { ClientSession, OPCUAServer, UserIdentityInfo } from "node-opcua";
 import { buildAddressSpaceServer } from "../src/server.js";
@@ -203,6 +203,16 @@ describe("AbortJob", () => {
     expect(await methods.abortJob(true, "a", { jobId: "j9" })).toMatchObject({ accepted: true });
     expect(calls.map((c) => new URL(c.url).pathname)).toEqual(["/ingest", "/jobs/cancel", "/ingest"]);
     expect(calls[1].body).toEqual({ id: "j9" });
+  });
+
+  it("sends the cancel without waiting for an audit trail that does not answer", async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const { calls, methods } = stand({ audit: () => held.then(() => new Response("{}", { status: 200 })), jobs: () => new Response("{}", { status: 200 }) });
+    const answer = methods.abortJob(true, "a", { jobId: "j9" });
+    await vi.waitFor(() => expect(calls.some((c) => c.url.includes("/jobs/cancel"))).toBe(true));
+    release();
+    expect(await answer).toMatchObject({ accepted: true });
   });
 
   it("goes through with the global stop engaged, the gate refusing and the audit trail down", async () => {
